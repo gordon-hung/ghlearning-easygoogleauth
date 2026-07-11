@@ -1,2 +1,44 @@
 # GHLearning-EasyGoogleAuth
+
 Gordon Hung Learning Easy Google Auth
+
+ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入，
+以及 Access Token / Refresh Token 的伺服器端儲存與自動、手動重刷行為。
+
+設計文件：`docs/superpowers/specs/2026-07-11-google-auth-design.md`
+實作計畫：`docs/superpowers/plans/2026-07-11-google-auth-login.md`
+
+## 建立 Google OAuth 用戶端
+
+1. 前往 [Google Cloud Console](https://console.cloud.google.com/) 建立專案（若尚未建立）
+2. 進入「API 和服務」→「憑證」→「建立憑證」→「OAuth 用戶端 ID」
+3. 應用程式類型選擇「網頁應用程式」
+4. 在「已授權的重新導向 URI」加入：`http://localhost:5199/signin-google`（依實際啟動連接埠調整）
+5. 建立完成後取得 `Client ID` 與 `Client Secret`
+
+## 設定機密資訊（User Secrets）
+
+於 `src/EasyGoogleAuth.Web` 目錄下執行：
+
+```bash
+dotnet user-secrets init
+dotnet user-secrets set "Authentication:Google:ClientId" "<你的 Client ID>"
+dotnet user-secrets set "Authentication:Google:ClientSecret" "<你的 Client Secret>"
+```
+
+若尚未設定，`appsettings.json` 內建的佔位字串會讓專案仍可正常啟動與瀏覽，
+只有實際觸發 Google 登入時才會因為用戶端不存在而失敗。
+
+## 執行專案
+
+```bash
+dotnet run --project src/EasyGoogleAuth.Web
+```
+
+瀏覽器造訪主控台顯示的網址（例如 `http://localhost:5199`），會自動導向登入頁。
+
+## 執行測試
+
+```bash
+dotnet test
+```
