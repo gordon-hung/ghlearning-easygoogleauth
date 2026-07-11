@@ -482,7 +482,7 @@ git commit -m "feat: 設定 Cookie + Google OAuth 驗證（Cookie 1天階滑作�
 - Consumes: `AppAccessTokenIssuer.Issue(DateTimeOffset now)`（Task 4）、`TokenExpiryEvaluator.ShouldRefresh(...)`（Task 3）
 - Produces: 註冊為 `CookieAuthenticationOptions.EventsType` 的 `AppTokenCookieEvents` 類別（已在 Task 5 的 Program.cs 中註冊 `options.EventsType = typeof(AppTokenCookieEvents)` 與 `builder.Services.AddScoped<AppTokenCookieEvents>()`），於登入當下核發、每次請求驗證時自動重刷即將過期的 Access Token
 
-> 此類別直接操作 `CookieSigningInContext` / `CookieValidatePrincipalContext`（需要完整的 HttpContext/驗證管線），依設計文件測試策略，其邏輯透過已測試過的 `TokenExpiryEvaluator`（Task 3）與 `AppAccessTokenIssuer`（Task 4）組成，本身以手動端對端測試驗證（見 Task 8 完成後的整合測試步驟），不另外撰寫需要模擬 HttpContext 的單元測試。
+> 此類別會操作 `CookieSigningInContext` / `CookieValidatePrincipalContext`，但實作本身不呼叫任何需要 `HttpContext.RequestServices` 解析服務的擴充方法（例如 `SignOutAsync`），因此可以手動建構這兩個 context 物件搭配 `NullLogger<AppTokenCookieEvents>.Instance` 直接單元測試，不需要完整的驗證管線、TestServer 或 mock 框架。
 
 - [ ] **Step 1: 實作 AppTokenCookieEvents**
 
@@ -555,18 +555,148 @@ public sealed class AppTokenCookieEvents : CookieAuthenticationEvents
 
 > **注意：** `SigningIn` 用 `StoreTokens` 而不是 `UpdateTokenValue`——因為此時 Cookie 的 Token 清單是空的，`UpdateTokenValue` 只能更新「已存在」的鍵，對不存在的鍵呼叫會靜默失敗、什麼都不會發生。`StoreTokens` 才能真正把這兩個鍵寫入清單。`ValidatePrincipal` 因為鍵已經在 `SigningIn` 時建立過，才能用 `UpdateTokenValue` 正常更新。
 
-- [ ] **Step 2: 驗證建置成功**
+- [ ] **Step 2: 撰寫測試**
+
+Create `tests/EasyGoogleAuth.Web.Tests/Services/AppTokenCookieEventsTests.cs`：
+
+```csharp
+using System;
+using System.Globalization;
+using System.Security.Claims;
+using EasyGoogleAuth.Web.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace EasyGoogleAuth.Web.Tests.Services;
+
+public class AppTokenCookieEventsTests
+{
+    private static readonly AuthenticationScheme Scheme =
+        new(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler));
+
+    private static AppTokenCookieEvents CreateEvents() =>
+        new(NullLogger<AppTokenCookieEvents>.Instance);
+
+    [Fact]
+    public async Task SigningIn_StoresAppAccessTokenAndExpiresAtInProperties()
+    {
+        var events = CreateEvents();
+        var properties = new AuthenticationProperties();
+        var context = new CookieSigningInContext(
+            new DefaultHttpContext(),
+            Scheme,
+            new CookieAuthenticationOptions(),
+            new ClaimsPrincipal(new ClaimsIdentity()),
+            properties,
+            new CookieOptions());
+
+        await events.SigningIn(context);
+
+        var token = properties.GetTokenValue("app_access_token");
+        var expiresAtValue = properties.GetTokenValue("app_access_token_expires_at");
+
+        Assert.False(string.IsNullOrWhiteSpace(token));
+        Assert.NotNull(expiresAtValue);
+        Assert.True(DateTimeOffset.TryParse(expiresAtValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _));
+    }
+
+    private static CookieValidatePrincipalContext CreateValidatePrincipalContext(AuthenticationProperties properties)
+    {
+        var ticket = new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity()), properties, Scheme.Name);
+
+        return new CookieValidatePrincipalContext(
+            new DefaultHttpContext(),
+            Scheme,
+            new CookieAuthenticationOptions(),
+            ticket);
+    }
+
+    [Fact]
+    public async Task ValidatePrincipal_DoesNotRenew_WhenAccessTokenNotYetExpired()
+    {
+        var events = CreateEvents();
+        var properties = new AuthenticationProperties();
+        var originalExpiresAt = DateTimeOffset.UtcNow.AddMinutes(10);
+        properties.StoreTokens(new[]
+        {
+            new AuthenticationToken { Name = "app_access_token", Value = "original-token" },
+            new AuthenticationToken
+            {
+                Name = "app_access_token_expires_at",
+                Value = originalExpiresAt.ToString("o", CultureInfo.InvariantCulture)
+            }
+        });
+        var context = CreateValidatePrincipalContext(properties);
+
+        await events.ValidatePrincipal(context);
+
+        Assert.False(context.ShouldRenew);
+        Assert.Equal("original-token", properties.GetTokenValue("app_access_token"));
+    }
+
+    [Fact]
+    public async Task ValidatePrincipal_RenewsToken_WhenAccessTokenAlreadyExpired()
+    {
+        var events = CreateEvents();
+        var properties = new AuthenticationProperties();
+        var expiredAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+        properties.StoreTokens(new[]
+        {
+            new AuthenticationToken { Name = "app_access_token", Value = "original-token" },
+            new AuthenticationToken
+            {
+                Name = "app_access_token_expires_at",
+                Value = expiredAt.ToString("o", CultureInfo.InvariantCulture)
+            }
+        });
+        var context = CreateValidatePrincipalContext(properties);
+
+        await events.ValidatePrincipal(context);
+
+        Assert.True(context.ShouldRenew);
+        var newToken = properties.GetTokenValue("app_access_token");
+        var newExpiresAtValue = properties.GetTokenValue("app_access_token_expires_at");
+        Assert.NotEqual("original-token", newToken);
+        Assert.True(DateTimeOffset.TryParse(newExpiresAtValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var newExpiresAt));
+        Assert.True(newExpiresAt > expiredAt);
+    }
+
+    [Fact]
+    public async Task ValidatePrincipal_DoesNotRenew_WhenNoAccessTokenExpiryPresent()
+    {
+        var events = CreateEvents();
+        var properties = new AuthenticationProperties();
+        var context = CreateValidatePrincipalContext(properties);
+
+        await events.ValidatePrincipal(context);
+
+        Assert.False(context.ShouldRenew);
+    }
+}
+```
+
+> **注意（實測發現）：** .NET 10 的 `CookieSigningInContext` 建構子比舊版多了一個 `CookieOptions` 參數（`new CookieSigningInContext(httpContext, scheme, options, principal, properties, cookieOptions)`），若沿用舊版簽章會編譯失敗。
+
+- [ ] **Step 3: 執行測試確認通過**
+
+Run: `dotnet test --filter AppTokenCookieEventsTests`
+Expected: 4 個測試全部 `Passed!`
+
+- [ ] **Step 4: 驗證整體建置成功**
 
 Run: `dotnet build`
-Expected: `Build succeeded.`（此任務無獨立單元測試，行為將於 Task 8 完成後以端對端方式驗證）
+Expected: `Build succeeded.`
 
 Run: `dotnet test`
-Expected: 10 個測試全部 `Passed!`（Task 3 的 7 個 + Task 4 的 3 個）
+Expected: 14 個測試全部 `Passed!`（Task 3 的 7 個 + Task 4 的 3 個 + 本任務的 4 個）
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs
+git add src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs tests/EasyGoogleAuth.Web.Tests/Services/AppTokenCookieEventsTests.cs
 git commit -m "feat: 新增 AppTokenCookieEvents 於登入時核發、Cookie 驗證時自動重刷自有 Access Token"
 ```
 
@@ -869,15 +999,130 @@ Replace `src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml` 全部內容為：
 
 刪除檔案 `src/EasyGoogleAuth.Web/Views/Home/Privacy.cshtml`（範本產生的頁面，本專案不使用；`HomeController` 已在 Step 2 被整個取代，不再包含 `Privacy` action）。
 
-- [ ] **Step 6: 驗證建置成功**
+- [ ] **Step 6: 撰寫 HomeIndexViewModel 測試**
+
+`HomeIndexViewModel.FromAuthenticateResult` 是靜態方法，可以手動建構 `AuthenticationTicket`/`AuthenticateResult` 直接測試，不需要完整 HttpContext 或 DI 容器。
+
+Create `tests/EasyGoogleAuth.Web.Tests/Models/HomeIndexViewModelTests.cs`：
+
+```csharp
+using System;
+using System.Globalization;
+using System.Security.Claims;
+using EasyGoogleAuth.Web.Models;
+using Microsoft.AspNetCore.Authentication;
+using Xunit;
+
+namespace EasyGoogleAuth.Web.Tests.Models;
+
+public class HomeIndexViewModelTests
+{
+    private static AuthenticateResult BuildSuccessResult(
+        string? name,
+        string? email,
+        string? picture,
+        string? accessTokenExpiresAtValue)
+    {
+        var identity = new ClaimsIdentity("TestAuthType");
+
+        if (name is not null)
+        {
+            identity.AddClaim(new Claim(ClaimTypes.Name, name));
+        }
+
+        if (email is not null)
+        {
+            identity.AddClaim(new Claim(ClaimTypes.Email, email));
+        }
+
+        if (picture is not null)
+        {
+            identity.AddClaim(new Claim("urn:google:picture", picture));
+        }
+
+        var principal = new ClaimsPrincipal(identity);
+
+        var properties = new AuthenticationProperties();
+        if (accessTokenExpiresAtValue is not null)
+        {
+            properties.StoreTokens(new[]
+            {
+                new AuthenticationToken { Name = "app_access_token", Value = "some-token" },
+                new AuthenticationToken { Name = "app_access_token_expires_at", Value = accessTokenExpiresAtValue }
+            });
+        }
+
+        var ticket = new AuthenticationTicket(principal, properties, "Cookies");
+        return AuthenticateResult.Success(ticket);
+    }
+
+    [Fact]
+    public void FromAuthenticateResult_ExtractsNameEmailAndPictureFromClaims()
+    {
+        var result = BuildSuccessResult("Gordon Hung", "gordon@example.com", "https://example.com/photo.jpg", null);
+
+        var model = HomeIndexViewModel.FromAuthenticateResult(result);
+
+        Assert.Equal("Gordon Hung", model.Name);
+        Assert.Equal("gordon@example.com", model.Email);
+        Assert.Equal("https://example.com/photo.jpg", model.PictureUrl);
+    }
+
+    [Fact]
+    public void FromAuthenticateResult_ParsesExpiresAtFromAppAccessTokenExpiresAtToken()
+    {
+        var expiresAt = new DateTimeOffset(2026, 7, 11, 12, 0, 0, TimeSpan.Zero);
+        var result = BuildSuccessResult("Gordon Hung", "gordon@example.com", null, expiresAt.ToString("o", CultureInfo.InvariantCulture));
+
+        var model = HomeIndexViewModel.FromAuthenticateResult(result);
+
+        Assert.Equal(expiresAt, model.ExpiresAt);
+    }
+
+    [Fact]
+    public void FromAuthenticateResult_ReturnsNullExpiresAt_WhenTokenIsMissing()
+    {
+        var result = BuildSuccessResult("Gordon Hung", "gordon@example.com", null, null);
+
+        var model = HomeIndexViewModel.FromAuthenticateResult(result);
+
+        Assert.Null(model.ExpiresAt);
+    }
+
+    [Fact]
+    public void FromAuthenticateResult_ReturnsNullExpiresAt_WhenTokenValueIsNotParsable()
+    {
+        var result = BuildSuccessResult("Gordon Hung", "gordon@example.com", null, "not-a-date");
+
+        var model = HomeIndexViewModel.FromAuthenticateResult(result);
+
+        Assert.Null(model.ExpiresAt);
+    }
+
+    [Fact]
+    public void FromAuthenticateResult_ReturnsAllNullFields_WhenAuthenticateResultHasNoPrincipal()
+    {
+        var result = AuthenticateResult.NoResult();
+
+        var model = HomeIndexViewModel.FromAuthenticateResult(result);
+
+        Assert.Null(model.Name);
+        Assert.Null(model.Email);
+        Assert.Null(model.PictureUrl);
+        Assert.Null(model.ExpiresAt);
+    }
+}
+```
+
+- [ ] **Step 7: 驗證建置成功**
 
 Run: `dotnet build`
 Expected: `Build succeeded.`，0 個警告、0 個錯誤
 
 Run: `dotnet test`
-Expected: 10 個測試全部 `Passed!`
+Expected: 19 個測試全部 `Passed!`（Task 3 的 7 個 + Task 4 的 3 個 + Task 6 的 4 個 + 本任務的 5 個）
 
-- [ ] **Step 7: 端對端手動驗證完整登入 + 重刷流程（需已設定真實 Google OAuth 憑證）**
+- [ ] **Step 8: 端對端手動驗證完整登入 + 重刷流程（需已設定真實 Google OAuth 憑證）**
 
 Run: `dotnet run --project src/EasyGoogleAuth.Web`
 1. 瀏覽器造訪應用程式首頁網址
@@ -891,10 +1136,10 @@ Run: `dotnet run --project src/EasyGoogleAuth.Web`
 5. 點擊「登出」
    Expected: 導回 `/Account/Login`，再次造訪首頁需重新登入
 
-- [ ] **Step 8: Commit**
+- [ ] **Step 9: Commit**
 
 ```bash
-git add -A src/EasyGoogleAuth.Web/Controllers/HomeController.cs src/EasyGoogleAuth.Web/Views/Home src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs
+git add -A src/EasyGoogleAuth.Web/Controllers/HomeController.cs src/EasyGoogleAuth.Web/Views/Home src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs tests/EasyGoogleAuth.Web.Tests/Models/HomeIndexViewModelTests.cs
 git commit -m "feat: 新增受保護首頁，顯示使用者資訊、Access Token 到期倒數與手動重刷按鈕"
 ```
 

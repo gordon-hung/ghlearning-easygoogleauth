@@ -118,6 +118,8 @@ Access Token 過期只代表「該靜默重新核發一個新的」，不影響�
 
 - `AppAccessTokenIssuer`：xUnit 測試驗證回傳的 token 為非空字串、`ExpiresAt` 等於 `now + AccessTokenLifetime`、多次呼叫回傳不同 token
 - `TokenExpiryEvaluator`：xUnit 測試涵蓋各種剩餘時間 vs threshold 的邊界情況，包含 `threshold = TimeSpan.Zero`（已過期才重刷）的情境
+- `HomeIndexViewModel.FromAuthenticateResult`：手動建構 `AuthenticationTicket`/`AuthenticateResult` 驗證 claims 與 Token 到期時間的解析邏輯，不需要完整 HttpContext 或 DI 容器
+- `AppTokenCookieEvents`：手動建構 `CookieSigningInContext`/`CookieValidatePrincipalContext` 驗證核發與重刷行為（因為實作不呼叫任何需要 `HttpContext.RequestServices` 解析服務的擴充方法，所以不需要完整的驗證管線或 mock 框架）
 - 端對端手動驗證：登入 → 觀察 Access Token 到期倒數與自動重刷 → 點擊手動重刷按鈕確認立即換發新到期時間 → 清除瀏覽器 Cookie 或等待 Refresh 邊界過期後重新造訪，確認被導向登入頁、需重新走 Google 流程
 
 ## 設定與必要條件
