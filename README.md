@@ -1,6 +1,12 @@
 # GHLearning-EasyGoogleAuth
 
-Gordon Hung Learning Easy Google Auth
+[![.NET](https://github.com/gordon-hung/GHLearning-EasyGoogleAuth/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/GHLearning-EasyGoogleAuth/actions/workflows/dotnet.yml)
+
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/GHLearning-EasyGoogleAuth)
+
+[![codecov](https://codecov.io/gh/gordon-hung/GHLearning-EasyGoogleAuth/graph/badge.svg?token=DdVkrafzsW)](https://codecov.io/gh/gordon-hung/GHLearning-EasyGoogleAuth)
+
+
 
 ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入。
 Google 僅用於一次性取得使用者身份（email/name/picture），
