@@ -2,11 +2,19 @@
 
 Gordon Hung Learning Easy Google Auth
 
-ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入，
-以及 Access Token / Refresh Token 的伺服器端儲存與自動、手動重刷行為。
+ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入。
+Google 僅用於一次性取得使用者身份（email/name/picture），
+登入之後由應用程式自己核發並管理 Access Token（15 分鐘，過期自動靜默重刷）
+與 Refresh Token（Cookie 本身，1 天，使用者有活動即階滑延長；
+Cookie 過期或不存在時需重新走一次完整的 Google 登入流程）。
 
-設計文件：`docs/superpowers/specs/2026-07-11-google-auth-design.md`
-實作計畫：`docs/superpowers/plans/2026-07-11-google-auth-login.md`
+設計文件：
+- `docs/superpowers/specs/2026-07-11-google-auth-design.md`（原始 Google Token 直接重刷設計）
+- `docs/superpowers/specs/2026-07-11-app-owned-token-design.md`（改為自有 Token 機制的設計）
+
+實作計畫：
+- `docs/superpowers/plans/2026-07-11-google-auth-login.md`
+- `docs/superpowers/plans/2026-07-11-app-owned-token-migration.md`
 
 ## 建立 Google OAuth 用戶端
 
@@ -38,7 +46,7 @@ dotnet user-secrets set "Google:ClientSecret" "<你的 Client Secret>"
 dotnet run --project src/EasyGoogleAuth.Web
 ```
 
-瀏覽器造訪主控台顯示的網址（例如 `http://localhost:5199`），會自動導向登入頁。
+瀏覽器造訪主控台顯示的網址，會自動導向登入頁。
 
 ## 執行測試
 
