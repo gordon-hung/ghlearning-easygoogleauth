@@ -469,7 +469,7 @@ Run:
 dotnet add src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj package Microsoft.AspNetCore.Authentication.Google
 ```
 
-- [ ] **Step 2: 在 appsettings.json 加入設定鍵（不含真實機密）**
+- [ ] **Step 2: 在 appsettings.json 加入設定鍵（不含真實機密，但不可為空字串）**
 
 Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
 
@@ -477,8 +477,8 @@ Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
 {
   "Authentication": {
     "Google": {
-      "ClientId": "",
-      "ClientSecret": ""
+      "ClientId": "REPLACE_WITH_GOOGLE_CLIENT_ID",
+      "ClientSecret": "REPLACE_WITH_GOOGLE_CLIENT_SECRET"
     }
   },
   "Logging": {
@@ -490,6 +490,8 @@ Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
   "AllowedHosts": "*"
 }
 ```
+
+> **注意（實測發現）：** `AddGoogle()` 底層的 `OAuthOptions.Validate()` 會在**每一個請求**進入 `AuthenticationMiddleware` 時被觸發（不只是觸發 Google 登入時），若 `ClientId`/`ClientSecret` 為空字串會拋出 `ArgumentException`，導致整個網站任何路徑都回傳 500。因此這裡必須放非空白的佔位字串，而不能留空字串，才能讓專案在未設定真實憑證前仍可正常啟動與瀏覽。
 
 - [ ] **Step 3: 用 User Secrets 設定真實 Google OAuth 憑證（手動步驟，需先在 Google Cloud Console 建立 OAuth 用戶端）**
 
