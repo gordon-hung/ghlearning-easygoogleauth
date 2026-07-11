@@ -535,6 +535,7 @@ builder.Services
         options.Events.OnRedirectToAuthorizationEndpoint = context =>
         {
             context.RedirectUri += "&prompt=consent";
+            context.HttpContext.Response.Redirect(context.RedirectUri);
             return Task.CompletedTask;
         };
     });
@@ -564,6 +565,8 @@ app.Run();
 ```
 
 （`options.EventsType = typeof(TokenRefreshCookieEvents)` 會在 Task 6 加入，此時先不設定，避免參照到尚未建立的類別。）
+
+> **注意（實測發現）：** `OnRedirectToAuthorizationEndpoint` 的預設委派本身就是「呼叫 `context.HttpContext.Response.Redirect(context.RedirectUri)`」；整個覆寫該委派時必須自己呼叫這行，否則等於把預設的重導向行為整個吃掉，觸發登入後會得到空白的 200 回應，而不是導向 Google 的重導向。
 
 - [ ] **Step 5: 驗證建置與啟動成功**
 

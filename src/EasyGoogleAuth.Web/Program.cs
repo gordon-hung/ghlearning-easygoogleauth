@@ -26,6 +26,7 @@ builder.Services
         options.Events.OnRedirectToAuthorizationEndpoint = context =>
         {
             context.RedirectUri += "&prompt=consent";
+            context.HttpContext.Response.Redirect(context.RedirectUri);
             return Task.CompletedTask;
         };
     });
