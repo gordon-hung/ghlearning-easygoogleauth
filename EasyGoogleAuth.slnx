@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj" />
+  </Folder>
 </Solution>
