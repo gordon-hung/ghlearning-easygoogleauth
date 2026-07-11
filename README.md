@@ -13,7 +13,10 @@ ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入，
 1. 前往 [Google Cloud Console](https://console.cloud.google.com/) 建立專案（若尚未建立）
 2. 進入「API 和服務」→「憑證」→「建立憑證」→「OAuth 用戶端 ID」
 3. 應用程式類型選擇「網頁應用程式」
-4. 在「已授權的重新導向 URI」加入：`http://localhost:5199/signin-google`（依實際啟動連接埠調整）
+4. 在「已授權的重新導向 URI」加入：`{你實際執行的網址}/signin-google`
+   （實際網址請看 `src/EasyGoogleAuth.Web/Properties/launchSettings.json` 的 `applicationUrl`，
+   例如 `https://localhost:7252/signin-google`。此檔案不進版控，每台機器 / 每次重新 scaffold 產生的埠號可能不同，
+   **必須和瀏覽器實際造訪的網址逐字元一致**，否則會出現 `redirect_uri_mismatch` 錯誤）
 5. 建立完成後取得 `Client ID` 與 `Client Secret`
 
 ## 設定機密資訊（User Secrets）
