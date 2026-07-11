@@ -57,4 +57,26 @@ public class TokenExpiryEvaluatorTests
 
         Assert.False(result);
     }
+
+    [Fact]
+    public void ShouldRefresh_ReturnsFalse_WhenThresholdIsZeroAndNotYetExpired()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var expiresAt = now;
+
+        var result = TokenExpiryEvaluator.ShouldRefresh(expiresAt, now, TimeSpan.Zero);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void ShouldRefresh_ReturnsTrue_WhenThresholdIsZeroAndAlreadyExpired()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var expiresAt = now.AddSeconds(-1);
+
+        var result = TokenExpiryEvaluator.ShouldRefresh(expiresAt, now, TimeSpan.Zero);
+
+        Assert.True(result);
+    }
 }
