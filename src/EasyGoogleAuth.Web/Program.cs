@@ -6,12 +6,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient<GoogleTokenRefreshService>();
+builder.Services.AddScoped<TokenRefreshCookieEvents>();
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
+        options.EventsType = typeof(TokenRefreshCookieEvents);
     })
     .AddGoogle(options =>
     {
