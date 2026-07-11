@@ -11,13 +11,6 @@ namespace EasyGoogleAuth.Web.Controllers;
 [Authorize]
 public class HomeController : Controller
 {
-    private readonly GoogleTokenRefreshService _tokenRefreshService;
-
-    public HomeController(GoogleTokenRefreshService tokenRefreshService)
-    {
-        _tokenRefreshService = tokenRefreshService;
-    }
-
     public async Task<IActionResult> Index()
     {
         var authenticateResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -30,25 +23,20 @@ public class HomeController : Controller
     public async Task<IActionResult> RefreshToken()
     {
         var authenticateResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        var refreshToken = authenticateResult.Properties?.GetTokenValue("refresh_token");
+        var properties = authenticateResult.Properties;
 
-        if (refreshToken is not null)
+        if (properties is not null)
         {
-            var result = await _tokenRefreshService.RefreshAsync(refreshToken);
+            var (token, expiresAt) = AppAccessTokenIssuer.Issue(DateTimeOffset.UtcNow);
+            properties.UpdateTokenValue("app_access_token", token);
+            properties.UpdateTokenValue(
+                "app_access_token_expires_at",
+                expiresAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
 
-            if (result.IsSuccess)
-            {
-                var properties = authenticateResult.Properties!;
-                properties.UpdateTokenValue("access_token", result.AccessToken!);
-                properties.UpdateTokenValue(
-                    "expires_at",
-                    DateTimeOffset.UtcNow.AddSeconds(result.ExpiresInSeconds).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
-
-                await HttpContext.SignInAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    authenticateResult.Principal!,
-                    properties);
-            }
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                authenticateResult.Principal!,
+                properties);
         }
 
         return RedirectToAction("Index");

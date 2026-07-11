@@ -14,7 +14,7 @@ public class HomeIndexViewModel
     public static HomeIndexViewModel FromAuthenticateResult(AuthenticateResult authenticateResult)
     {
         var principal = authenticateResult.Principal;
-        var expiresAtValue = authenticateResult.Properties?.GetTokenValue("expires_at");
+        var expiresAtValue = authenticateResult.Properties?.GetTokenValue("app_access_token_expires_at");
 
         DateTimeOffset? expiresAt = null;
         if (expiresAtValue is not null &&
