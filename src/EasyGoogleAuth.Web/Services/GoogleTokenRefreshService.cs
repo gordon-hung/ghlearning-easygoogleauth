@@ -14,10 +14,10 @@ public sealed class GoogleTokenRefreshService
     public GoogleTokenRefreshService(HttpClient httpClient, IConfiguration configuration)
     {
         _httpClient = httpClient;
-        _clientId = configuration["Authentication:Google:ClientId"]
-            ?? throw new InvalidOperationException("Authentication:Google:ClientId is not configured.");
-        _clientSecret = configuration["Authentication:Google:ClientSecret"]
-            ?? throw new InvalidOperationException("Authentication:Google:ClientSecret is not configured.");
+        _clientId = configuration["Google:ClientId"]
+            ?? throw new InvalidOperationException("Google:ClientId is not configured.");
+        _clientSecret = configuration["Google:ClientSecret"]
+            ?? throw new InvalidOperationException("Google:ClientSecret is not configured.");
     }
 
     public async Task<GoogleTokenRefreshResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)

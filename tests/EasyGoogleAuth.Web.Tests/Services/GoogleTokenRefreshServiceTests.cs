@@ -19,8 +19,8 @@ public class GoogleTokenRefreshServiceTests
     {
         var settings = new Dictionary<string, string?>
         {
-            ["Authentication:Google:ClientId"] = "test-client-id",
-            ["Authentication:Google:ClientSecret"] = "test-client-secret"
+            ["Google:ClientId"] = "test-client-id",
+            ["Google:ClientSecret"] = "test-client-secret"
         };
 
         return new ConfigurationBuilder().AddInMemoryCollection(settings).Build();

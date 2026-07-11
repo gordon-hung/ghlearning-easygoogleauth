@@ -22,8 +22,8 @@ ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入，
 
 ```bash
 dotnet user-secrets init
-dotnet user-secrets set "Authentication:Google:ClientId" "<你的 Client ID>"
-dotnet user-secrets set "Authentication:Google:ClientSecret" "<你的 Client Secret>"
+dotnet user-secrets set "Google:ClientId" "<你的 Client ID>"
+dotnet user-secrets set "Google:ClientSecret" "<你的 Client Secret>"
 ```
 
 若尚未設定，`appsettings.json` 內建的佔位字串會讓專案仍可正常啟動與瀏覽，

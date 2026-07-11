@@ -239,7 +239,7 @@ git commit -m "feat: 新增 TokenExpiryEvaluator 判斷 Token 是否需要重刷
 - Test: `tests/EasyGoogleAuth.Web.Tests/Services/GoogleTokenRefreshServiceTests.cs`
 
 **Interfaces:**
-- Consumes: `IConfiguration`（讀取 `Authentication:Google:ClientId` / `Authentication:Google:ClientSecret`）、`HttpClient`
+- Consumes: `IConfiguration`（讀取 `Google:ClientId` / `Google:ClientSecret`）、`HttpClient`
 - Produces:
   - `GoogleTokenRefreshResult`：`bool IsSuccess`、`string? AccessToken`、`int ExpiresInSeconds`、`string? Error`，靜態工廠 `Success(string accessToken, int expiresInSeconds)` / `Failure(string error)`
   - `GoogleTokenRefreshService.RefreshAsync(string refreshToken, CancellationToken cancellationToken = default) -> Task<GoogleTokenRefreshResult>`，供 Task 6 的 `TokenRefreshCookieEvents` 與 Task 8 的 `HomeController.RefreshToken` 使用
@@ -270,8 +270,8 @@ public class GoogleTokenRefreshServiceTests
     {
         var settings = new Dictionary<string, string?>
         {
-            ["Authentication:Google:ClientId"] = "test-client-id",
-            ["Authentication:Google:ClientSecret"] = "test-client-secret"
+            ["Google:ClientId"] = "test-client-id",
+            ["Google:ClientSecret"] = "test-client-secret"
         };
 
         return new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
@@ -401,10 +401,10 @@ public sealed class GoogleTokenRefreshService
     public GoogleTokenRefreshService(HttpClient httpClient, IConfiguration configuration)
     {
         _httpClient = httpClient;
-        _clientId = configuration["Authentication:Google:ClientId"]
-            ?? throw new InvalidOperationException("Authentication:Google:ClientId is not configured.");
-        _clientSecret = configuration["Authentication:Google:ClientSecret"]
-            ?? throw new InvalidOperationException("Authentication:Google:ClientSecret is not configured.");
+        _clientId = configuration["Google:ClientId"]
+            ?? throw new InvalidOperationException("Google:ClientId is not configured.");
+        _clientSecret = configuration["Google:ClientSecret"]
+            ?? throw new InvalidOperationException("Google:ClientSecret is not configured.");
     }
 
     public async Task<GoogleTokenRefreshResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
@@ -460,7 +460,7 @@ git commit -m "feat: 新增 GoogleTokenRefreshService 呼叫 Google Token Endpoi
 
 **Interfaces:**
 - Consumes: `GoogleTokenRefreshService`（Task 4）
-- Produces: 已註冊的 `CookieAuthenticationDefaults.AuthenticationScheme` 與 `GoogleDefaults.AuthenticationScheme`，供 Task 7 的 `AccountController` 呼叫 `Challenge(...)` 使用；`IConfiguration["Authentication:Google:ClientId"]` / `["Authentication:Google:ClientSecret"]` 設定鍵供 `GoogleTokenRefreshService` 與 `GoogleOptions` 共用
+- Produces: 已註冊的 `CookieAuthenticationDefaults.AuthenticationScheme` 與 `GoogleDefaults.AuthenticationScheme`，供 Task 7 的 `AccountController` 呼叫 `Challenge(...)` 使用；`IConfiguration["Google:ClientId"]` / `["Google:ClientSecret"]` 設定鍵供 `GoogleTokenRefreshService` 與 `GoogleOptions` 共用
 
 - [ ] **Step 1: 加入 Google 驗證套件**
 
@@ -475,17 +475,15 @@ Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
 
 ```json
 {
-  "Authentication": {
-    "Google": {
-      "ClientId": "REPLACE_WITH_GOOGLE_CLIENT_ID",
-      "ClientSecret": "REPLACE_WITH_GOOGLE_CLIENT_SECRET"
-    }
-  },
   "Logging": {
     "LogLevel": {
       "Default": "Information",
       "Microsoft.AspNetCore": "Warning"
     }
+  },
+  "Google": {
+    "ClientId": "REPLACE_WITH_GOOGLE_CLIENT_ID",
+    "ClientSecret": "REPLACE_WITH_GOOGLE_CLIENT_SECRET"
   },
   "AllowedHosts": "*"
 }
@@ -498,8 +496,8 @@ Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
 Run（於 `src/EasyGoogleAuth.Web` 目錄下）：
 ```bash
 dotnet user-secrets init
-dotnet user-secrets set "Authentication:Google:ClientId" "<Google Cloud Console 取得的 Client ID>"
-dotnet user-secrets set "Authentication:Google:ClientSecret" "<Google Cloud Console 取得的 Client Secret>"
+dotnet user-secrets set "Google:ClientId" "<Google Cloud Console 取得的 Client ID>"
+dotnet user-secrets set "Google:ClientSecret" "<Google Cloud Console 取得的 Client Secret>"
 ```
 
 若尚未申請憑證，可先跳過此步驟——專案仍可建置與啟動，只有實際觸發 Google 登入時才需要真實憑證。
@@ -526,8 +524,8 @@ builder.Services
     })
     .AddGoogle(options =>
     {
-        options.ClientId = builder.Configuration["Authentication:Google:ClientId"] ?? string.Empty;
-        options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"] ?? string.Empty;
+        options.ClientId = builder.Configuration["Google:ClientId"] ?? string.Empty;
+        options.ClientSecret = builder.Configuration["Google:ClientSecret"] ?? string.Empty;
         options.SaveTokens = true;
         options.AccessType = "offline";
         options.Scope.Add("profile");
@@ -1067,8 +1065,8 @@ ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入，
 
 ```bash
 dotnet user-secrets init
-dotnet user-secrets set "Authentication:Google:ClientId" "<你的 Client ID>"
-dotnet user-secrets set "Authentication:Google:ClientSecret" "<你的 Client Secret>"
+dotnet user-secrets set "Google:ClientId" "<你的 Client ID>"
+dotnet user-secrets set "Google:ClientSecret" "<你的 Client Secret>"
 ```
 
 ## 執行專案

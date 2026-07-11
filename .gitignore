@@ -430,3 +430,6 @@ FodyWeavers.xsd
 
 # Playwright MCP temporary snapshots
 .playwright-mcp/
+
+# ASP.NET Core local launch settings (may contain machine-specific ports/env)
+**/Properties/launchSettings.json
