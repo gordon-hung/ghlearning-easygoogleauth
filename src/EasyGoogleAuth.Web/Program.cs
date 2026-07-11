@@ -5,30 +5,23 @@ using Microsoft.AspNetCore.Authentication.Google;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddHttpClient<GoogleTokenRefreshService>();
-builder.Services.AddScoped<TokenRefreshCookieEvents>();
+builder.Services.AddScoped<AppTokenCookieEvents>();
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
-        options.EventsType = typeof(TokenRefreshCookieEvents);
+        options.EventsType = typeof(AppTokenCookieEvents);
+        options.ExpireTimeSpan = TimeSpan.FromDays(1);
+        options.SlidingExpiration = true;
     })
     .AddGoogle(options =>
     {
         options.ClientId = builder.Configuration["Google:ClientId"] ?? string.Empty;
         options.ClientSecret = builder.Configuration["Google:ClientSecret"] ?? string.Empty;
-        options.SaveTokens = true;
-        options.AccessType = "offline";
         options.Scope.Add("profile");
         options.Scope.Add("email");
-        options.Events.OnRedirectToAuthorizationEndpoint = context =>
-        {
-            context.RedirectUri += "&prompt=consent";
-            context.HttpContext.Response.Redirect(context.RedirectUri);
-            return Task.CompletedTask;
-        };
     });
 
 builder.Services.AddAuthorization();
