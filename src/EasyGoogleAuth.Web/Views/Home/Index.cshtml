@@ -1,8 +1,53 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model EasyGoogleAuth.Web.Models.HomeIndexViewModel
+@{
+    ViewData["Title"] = "首頁";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div>
+    <h1>歡迎，@Model.Name</h1>
+
+    @if (!string.IsNullOrEmpty(Model.PictureUrl))
+    {
+        <img src="@Model.PictureUrl" alt="頭像" width="64" height="64" class="rounded-circle mb-3" />
+    }
+
+    <p>Email：@Model.Email</p>
+    <p id="expiresAt" data-expires-at="@Model.ExpiresAt?.ToString("o")">
+        Access Token 到期時間：@(Model.ExpiresAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? "未知")
+    </p>
+    <p id="countdown" class="fw-bold"></p>
+
+    <form asp-controller="Home" asp-action="RefreshToken" method="post" class="d-inline">
+        <button type="submit" class="btn btn-secondary">手動重刷 Token</button>
+    </form>
+
+    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+        <button type="submit" class="btn btn-outline-danger">登出</button>
+    </form>
 </div>
+
+@section Scripts {
+    <script>
+        const expiresAtEl = document.getElementById('expiresAt');
+        const expiresAtRaw = expiresAtEl.dataset.expiresAt;
+
+        if (expiresAtRaw) {
+            const expiresAt = new Date(expiresAtRaw);
+            const countdownEl = document.getElementById('countdown');
+
+            setInterval(() => {
+                const diffMs = expiresAt - new Date();
+
+                if (diffMs <= 0) {
+                    countdownEl.textContent = 'Token 已過期';
+                    return;
+                }
+
+                const totalSeconds = Math.floor(diffMs / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                countdownEl.textContent = `剩餘時間：${minutes} 分 ${seconds} 秒`;
+            }, 1000);
+        }
+    </script>
+}

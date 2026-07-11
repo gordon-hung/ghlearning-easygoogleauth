@@ -853,6 +853,7 @@ Replace `src/EasyGoogleAuth.Web/Controllers/HomeController.cs` 全部內容為�
 using System.Diagnostics;
 using EasyGoogleAuth.Web.Models;
 using EasyGoogleAuth.Web.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -889,15 +890,16 @@ public class HomeController : Controller
 
             if (result.IsSuccess)
             {
-                authenticateResult.Properties!.UpdateTokenValue("access_token", result.AccessToken!);
-                authenticateResult.Properties.UpdateTokenValue(
+                var properties = authenticateResult.Properties!;
+                properties.UpdateTokenValue("access_token", result.AccessToken!);
+                properties.UpdateTokenValue(
                     "expires_at",
                     DateTimeOffset.UtcNow.AddSeconds(result.ExpiresInSeconds).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
 
                 await HttpContext.SignInAsync(
                     CookieAuthenticationDefaults.AuthenticationScheme,
                     authenticateResult.Principal!,
-                    authenticateResult.Properties);
+                    properties);
             }
         }
 
