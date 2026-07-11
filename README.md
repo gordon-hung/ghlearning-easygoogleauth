@@ -8,13 +8,8 @@ Google 僅用於一次性取得使用者身份（email/name/picture），
 與 Refresh Token（Cookie 本身，1 天，使用者有活動即階滑延長；
 Cookie 過期或不存在時需重新走一次完整的 Google 登入流程）。
 
-設計文件：
-- `docs/superpowers/specs/2026-07-11-google-auth-design.md`（原始 Google Token 直接重刷設計）
-- `docs/superpowers/specs/2026-07-11-app-owned-token-design.md`（改為自有 Token 機制的設計）
-
-實作計畫：
-- `docs/superpowers/plans/2026-07-11-google-auth-login.md`
-- `docs/superpowers/plans/2026-07-11-app-owned-token-migration.md`
+設計文件：`docs/superpowers/specs/2026-07-11-google-auth-design.md`
+實作計畫：`docs/superpowers/plans/2026-07-11-google-auth-login.md`
 
 ## 建立 Google OAuth 用戶端
 

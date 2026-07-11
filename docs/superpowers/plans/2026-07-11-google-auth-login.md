@@ -1,10 +1,10 @@
-# Google 第三方登入（Token + 自動/手動重刷）Implementation Plan
+# Google 第三方登入（自有 Token + 自動/手動重刷）Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 建立一個 ASP.NET Core (.NET 10) MVC 應用程式，支援 Google OAuth 登入、Access/Refresh Token 的伺服器端（Cookie）儲存，並在 Token 即將過期時自動重刷，同時提供手動重刷按鈕供學習觀察。
+**Goal:** 建立一個 ASP.NET Core (.NET 10) MVC 應用程式，支援 Google OAuth 登入（僅用於一次性取得身份），登入後由應用程式自己核發並管理 Access Token（過期自動靜默重刷）與 Refresh Token（Cookie 本身，階滑延長），同時提供手動重刷按鈕供學習觀察。
 
-**Architecture:** 使用 `Microsoft.AspNetCore.Authentication.Cookies` 作為主要登入態，`Microsoft.AspNetCore.Authentication.Google` 處理 OAuth 交換。自訂 `TokenRefreshCookieEvents`（覆寫 `CookieAuthenticationEvents.ValidatePrincipal`）在每次請求時檢查 Token 到期時間，透過自寫的 `GoogleTokenRefreshService`（直接呼叫 Google Token Endpoint 的 HTTP 服務）換發新 Access Token。
+**Architecture:** 使用 `Microsoft.AspNetCore.Authentication.Cookies` 作為主要登入態，同時作為「Refresh Token」邊界；`Microsoft.AspNetCore.Authentication.Google` 只用來取得使用者身份。自訂 `AppTokenCookieEvents`（覆寫 `CookieAuthenticationEvents.SigningIn` / `ValidatePrincipal`）在登入當下核發、每次請求檢查並靜默重刷應用程式自己的 Access Token（`AppAccessTokenIssuer`，純本地邏輯，不呼叫任何外部服務）。
 
 **Tech Stack:** .NET 10 SDK、ASP.NET Core MVC、Microsoft.AspNetCore.Authentication.Google、xUnit（測試）
 
@@ -12,19 +12,19 @@
 
 - 目標框架：`net10.0`
 - 專案型態：ASP.NET Core **MVC**（Controller + View），不使用 Razor Pages
-- Google OAuth scope 僅限身份識別：`openid`、`profile`、`email`，不呼叫其他 Google API
-- `GoogleOptions.SaveTokens = true`、`AccessType = "offline"`，並在 `OnRedirectToAuthorizationEndpoint` 附加 `prompt=consent`，確保每次登入都拿到 `refresh_token`
-- Token 重刷門檻：剩餘時間 **少於 5 分鐘**才觸發重刷（`expiresAt - now < threshold`，等於門檻值不算）
+- Google OAuth scope 僅限身份識別：`openid`（預設）、`profile`、`email`，不需要 `access_type=offline`、`prompt=consent`，Google 的 access_token/refresh_token 不保存、不使用
+- Access Token 效期：`AppAccessTokenIssuer.AccessTokenLifetime`（設計建議 15 分鐘；目前程式碼為方便手動測試暫調為 1 分鐘）
+- Refresh Token 邊界：Cookie `ExpireTimeSpan`（設計建議 1 天、`SlidingExpiration=true`；目前程式碼暫調為 5 分鐘方便測試）
+- Access Token 核發/重刷完全是本地邏輯，不呼叫任何外部服務，不會失敗，因此不需要登出/失敗分支
+- `appsettings.json` 的 `Google:ClientId`/`Google:ClientSecret` **必須是非空字串佔位**（不可留空字串），因為 `OAuthOptions.Validate()` 會在每個請求進入驗證中介軟體時觸發，空字串會讓整站任何路徑都回傳 500；真實機密一律透過 `dotnet user-secrets` 管理，不得寫入會被提交到 git 的檔案
 - 不使用資料庫或分散式快取，Token 僅存於驗證 Cookie 的 `AuthenticationProperties`
-- `ClientId` / `ClientSecret` 一律透過 `dotnet user-secrets` 管理，不得寫入會被提交到 git 的檔案
-- 已知限制（不處理）：多個平行請求可能各自觸發一次重刷，不做分散式鎖
 
 ---
 
 ## Task 1: 建立方案與 Web 專案骨架
 
 **Files:**
-- Create: `EasyGoogleAuth.sln`
+- Create: `EasyGoogleAuth.slnx`
 - Create: `src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj`（及 `dotnet new mvc` 產生的預設檔案）
 
 **Interfaces:**
@@ -34,14 +34,16 @@
 - [ ] **Step 1: 確認 .NET 10 SDK 已安裝**
 
 Run: `dotnet --list-sdks`
-Expected: 輸出包含 `10.0.x` 開頭的版本。若沒有，需先安裝 .NET 10 SDK 才能繼續。
+Expected: 輸出包含 `10.0.x` 開頭的版本
 
 - [ ] **Step 2: 建立方案檔**
 
-Run（於 repo 根目錄 `C:\00.git\GHLearning-EasyGoogleAuth`）：
+Run（於 repo 根目錄）：
 ```bash
 dotnet new sln -n EasyGoogleAuth
 ```
+
+Expected: 產生 `EasyGoogleAuth.slnx`（.NET 10 SDK 預設使用新版 `.slnx` 方案檔格式，而非傳統 `.sln`，後續 `dotnet sln` 指令一律指向這個檔名）
 
 - [ ] **Step 3: 建立 MVC 專案**
 
@@ -54,7 +56,7 @@ dotnet new mvc -n EasyGoogleAuth.Web -o src/EasyGoogleAuth.Web --framework net10
 
 Run:
 ```bash
-dotnet sln EasyGoogleAuth.sln add src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj
+dotnet sln EasyGoogleAuth.slnx add src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj
 ```
 
 - [ ] **Step 5: 驗證建置成功**
@@ -65,7 +67,7 @@ Expected: `Build succeeded.`，無錯誤訊息
 - [ ] **Step 6: Commit**
 
 ```bash
-git add EasyGoogleAuth.sln src/EasyGoogleAuth.Web
+git add EasyGoogleAuth.slnx src/EasyGoogleAuth.Web
 git commit -m "scaffold: 建立 EasyGoogleAuth.Web MVC 專案骨架"
 ```
 
@@ -75,11 +77,10 @@ git commit -m "scaffold: 建立 EasyGoogleAuth.Web MVC 專案骨架"
 
 **Files:**
 - Create: `tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj`
-- Create: `tests/EasyGoogleAuth.Web.Tests/UnitTest1.cs`（由範本產生，本任務結束前會被 Task 3 取代/擴充，先確認測試骨架可執行）
 
 **Interfaces:**
 - Consumes: `src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj`（專案參照）
-- Produces: 可執行 `dotnet test` 的測試專案，供 Task 3、Task 4 加入實際測試
+- Produces: 可執行 `dotnet test` 的測試專案，供後續任務加入實際測試
 
 - [ ] **Step 1: 建立 xUnit 測試專案**
 
@@ -93,7 +94,7 @@ dotnet new xunit -n EasyGoogleAuth.Web.Tests -o tests/EasyGoogleAuth.Web.Tests -
 Run:
 ```bash
 dotnet add tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj reference src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj
-dotnet sln EasyGoogleAuth.sln add tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj
+dotnet sln EasyGoogleAuth.slnx add tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj
 ```
 
 - [ ] **Step 3: 驗證測試可執行**
@@ -103,12 +104,12 @@ Expected: 範本內建的 `Test1` 通過，輸出 `Passed!`
 
 - [ ] **Step 4: 移除範本佔位測試檔**
 
-刪除 `tests/EasyGoogleAuth.Web.Tests/UnitTest1.cs`（其內容僅為範本佔位測試，後續任務會加入真正的測試檔案）。
+刪除 `tests/EasyGoogleAuth.Web.Tests/UnitTest1.cs`（範本產生的佔位測試，後續任務會加入真正的測試檔案）
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add tests/EasyGoogleAuth.Web.Tests EasyGoogleAuth.sln
+git add tests/EasyGoogleAuth.Web.Tests EasyGoogleAuth.slnx
 git commit -m "test: 建立 EasyGoogleAuth.Web.Tests 測試專案骨架"
 ```
 
@@ -122,7 +123,7 @@ git commit -m "test: 建立 EasyGoogleAuth.Web.Tests 測試專案骨架"
 
 **Interfaces:**
 - Consumes: 無
-- Produces: `TokenExpiryEvaluator.ShouldRefresh(DateTimeOffset? expiresAt, DateTimeOffset now, TimeSpan threshold) -> bool`，供 Task 6 的 `TokenRefreshCookieEvents` 使用
+- Produces: `TokenExpiryEvaluator.ShouldRefresh(DateTimeOffset? expiresAt, DateTimeOffset now, TimeSpan threshold) -> bool`，供 Task 6 的 `AppTokenCookieEvents` 使用
 
 - [ ] **Step 1: 寫失敗測試**
 
@@ -188,6 +189,28 @@ public class TokenExpiryEvaluatorTests
 
         Assert.False(result);
     }
+
+    [Fact]
+    public void ShouldRefresh_ReturnsFalse_WhenThresholdIsZeroAndNotYetExpired()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var expiresAt = now;
+
+        var result = TokenExpiryEvaluator.ShouldRefresh(expiresAt, now, TimeSpan.Zero);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void ShouldRefresh_ReturnsTrue_WhenThresholdIsZeroAndAlreadyExpired()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var expiresAt = now.AddSeconds(-1);
+
+        var result = TokenExpiryEvaluator.ShouldRefresh(expiresAt, now, TimeSpan.Zero);
+
+        Assert.True(result);
+    }
 }
 ```
 
@@ -220,7 +243,7 @@ public static class TokenExpiryEvaluator
 - [ ] **Step 4: 執行測試確認通過**
 
 Run: `dotnet test --filter TokenExpiryEvaluatorTests`
-Expected: 5 個測試全部 `Passed!`
+Expected: 7 個測試全部 `Passed!`
 
 - [ ] **Step 5: Commit**
 
@@ -231,227 +254,104 @@ git commit -m "feat: 新增 TokenExpiryEvaluator 判斷 Token 是否需要重刷
 
 ---
 
-## Task 4: GoogleTokenRefreshService（呼叫 Google Token Endpoint）
+## Task 4: AppAccessTokenIssuer（自有 Access Token 核發邏輯）
 
 **Files:**
-- Create: `src/EasyGoogleAuth.Web/Services/GoogleTokenRefreshResult.cs`
-- Create: `src/EasyGoogleAuth.Web/Services/GoogleTokenRefreshService.cs`
-- Test: `tests/EasyGoogleAuth.Web.Tests/Services/GoogleTokenRefreshServiceTests.cs`
+- Create: `src/EasyGoogleAuth.Web/Services/AppAccessTokenIssuer.cs`
+- Test: `tests/EasyGoogleAuth.Web.Tests/Services/AppAccessTokenIssuerTests.cs`
 
 **Interfaces:**
-- Consumes: `IConfiguration`（讀取 `Google:ClientId` / `Google:ClientSecret`）、`HttpClient`
-- Produces:
-  - `GoogleTokenRefreshResult`：`bool IsSuccess`、`string? AccessToken`、`int ExpiresInSeconds`、`string? Error`，靜態工廠 `Success(string accessToken, int expiresInSeconds)` / `Failure(string error)`
-  - `GoogleTokenRefreshService.RefreshAsync(string refreshToken, CancellationToken cancellationToken = default) -> Task<GoogleTokenRefreshResult>`，供 Task 6 的 `TokenRefreshCookieEvents` 與 Task 8 的 `HomeController.RefreshToken` 使用
+- Consumes: 無
+- Produces: `AppAccessTokenIssuer.Issue(DateTimeOffset now) -> (string Token, DateTimeOffset ExpiresAt)`、`AppAccessTokenIssuer.AccessTokenLifetime`（`TimeSpan`），供 Task 6 的 `AppTokenCookieEvents` 與 Task 8 的 `HomeController` 使用
 
 - [ ] **Step 1: 寫失敗測試**
 
-Create `tests/EasyGoogleAuth.Web.Tests/Services/GoogleTokenRefreshServiceTests.cs`：
+Create `tests/EasyGoogleAuth.Web.Tests/Services/AppAccessTokenIssuerTests.cs`：
 
 ```csharp
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using EasyGoogleAuth.Web.Services;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace EasyGoogleAuth.Web.Tests.Services;
 
-public class GoogleTokenRefreshServiceTests
+public class AppAccessTokenIssuerTests
 {
-    private static IConfiguration BuildConfiguration()
+    [Fact]
+    public void Issue_ReturnsNonEmptyToken()
     {
-        var settings = new Dictionary<string, string?>
-        {
-            ["Google:ClientId"] = "test-client-id",
-            ["Google:ClientSecret"] = "test-client-secret"
-        };
+        var now = DateTimeOffset.UtcNow;
 
-        return new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var (token, _) = AppAccessTokenIssuer.Issue(now);
+
+        Assert.False(string.IsNullOrWhiteSpace(token));
     }
 
     [Fact]
-    public async Task RefreshAsync_ReturnsSuccessResult_WhenGoogleRespondsWithAccessToken()
+    public void Issue_ReturnsExpiresAtOneAccessTokenLifetimeAfterNow()
     {
-        var responseJson = JsonSerializer.Serialize(new { access_token = "new-access-token", expires_in = 3599 });
-        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, responseJson);
-        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://oauth2.googleapis.com") };
-        var service = new GoogleTokenRefreshService(httpClient, BuildConfiguration());
+        var now = DateTimeOffset.UtcNow;
 
-        var result = await service.RefreshAsync("fake-refresh-token");
+        var (_, expiresAt) = AppAccessTokenIssuer.Issue(now);
 
-        Assert.True(result.IsSuccess);
-        Assert.Equal("new-access-token", result.AccessToken);
-        Assert.Equal(3599, result.ExpiresInSeconds);
-        Assert.Equal("refresh_token", handler.CapturedFormValues!["grant_type"]);
-        Assert.Equal("fake-refresh-token", handler.CapturedFormValues["refresh_token"]);
-        Assert.Equal("test-client-id", handler.CapturedFormValues["client_id"]);
-        Assert.Equal("test-client-secret", handler.CapturedFormValues["client_secret"]);
+        Assert.Equal(now.Add(AppAccessTokenIssuer.AccessTokenLifetime), expiresAt);
     }
 
     [Fact]
-    public async Task RefreshAsync_ReturnsFailureResult_WhenGoogleRespondsWithInvalidGrant()
+    public void Issue_ReturnsDifferentTokensOnEachCall()
     {
-        var responseJson = JsonSerializer.Serialize(new { error = "invalid_grant", error_description = "Token has been revoked" });
-        var handler = new FakeHttpMessageHandler(HttpStatusCode.BadRequest, responseJson);
-        var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://oauth2.googleapis.com") };
-        var service = new GoogleTokenRefreshService(httpClient, BuildConfiguration());
+        var now = DateTimeOffset.UtcNow;
 
-        var result = await service.RefreshAsync("revoked-refresh-token");
+        var (firstToken, _) = AppAccessTokenIssuer.Issue(now);
+        var (secondToken, _) = AppAccessTokenIssuer.Issue(now);
 
-        Assert.False(result.IsSuccess);
-        Assert.Contains("invalid_grant", result.Error);
-    }
-
-    private sealed class FakeHttpMessageHandler : HttpMessageHandler
-    {
-        private readonly HttpStatusCode _statusCode;
-        private readonly string _responseBody;
-
-        public IDictionary<string, string>? CapturedFormValues { get; private set; }
-
-        public FakeHttpMessageHandler(HttpStatusCode statusCode, string responseBody)
-        {
-            _statusCode = statusCode;
-            _responseBody = responseBody;
-        }
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            if (request.Content is not null)
-            {
-                var raw = await request.Content.ReadAsStringAsync(cancellationToken);
-                CapturedFormValues = raw
-                    .Split('&')
-                    .Select(pair => pair.Split('='))
-                    .ToDictionary(
-                        parts => Uri.UnescapeDataString(parts[0]),
-                        parts => Uri.UnescapeDataString(parts[1]));
-            }
-
-            return new HttpResponseMessage(_statusCode)
-            {
-                Content = new StringContent(_responseBody, Encoding.UTF8, "application/json")
-            };
-        }
+        Assert.NotEqual(firstToken, secondToken);
     }
 }
 ```
 
 - [ ] **Step 2: 執行測試確認失敗**
 
-Run: `dotnet test --filter GoogleTokenRefreshServiceTests`
-Expected: FAIL（編譯錯誤，因為 `GoogleTokenRefreshService` 與 `GoogleTokenRefreshResult` 尚未存在）
+Run: `dotnet test --filter AppAccessTokenIssuerTests`
+Expected: FAIL（編譯錯誤，因為 `AppAccessTokenIssuer` 尚未存在）
 
-- [ ] **Step 3: 實作 GoogleTokenRefreshResult**
+- [ ] **Step 3: 實作 AppAccessTokenIssuer**
 
-Create `src/EasyGoogleAuth.Web/Services/GoogleTokenRefreshResult.cs`：
+Create `src/EasyGoogleAuth.Web/Services/AppAccessTokenIssuer.cs`：
 
 ```csharp
 namespace EasyGoogleAuth.Web.Services;
 
-public sealed class GoogleTokenRefreshResult
+public static class AppAccessTokenIssuer
 {
-    public bool IsSuccess { get; }
-    public string? AccessToken { get; }
-    public int ExpiresInSeconds { get; }
-    public string? Error { get; }
+    public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromMinutes(15);
 
-    private GoogleTokenRefreshResult(bool isSuccess, string? accessToken, int expiresInSeconds, string? error)
+    public static (string Token, DateTimeOffset ExpiresAt) Issue(DateTimeOffset now)
     {
-        IsSuccess = isSuccess;
-        AccessToken = accessToken;
-        ExpiresInSeconds = expiresInSeconds;
-        Error = error;
-    }
-
-    public static GoogleTokenRefreshResult Success(string accessToken, int expiresInSeconds) =>
-        new(true, accessToken, expiresInSeconds, null);
-
-    public static GoogleTokenRefreshResult Failure(string error) =>
-        new(false, null, 0, error);
-}
-```
-
-- [ ] **Step 4: 實作 GoogleTokenRefreshService**
-
-Create `src/EasyGoogleAuth.Web/Services/GoogleTokenRefreshService.cs`：
-
-```csharp
-using System.Text.Json;
-using Microsoft.Extensions.Configuration;
-
-namespace EasyGoogleAuth.Web.Services;
-
-public sealed class GoogleTokenRefreshService
-{
-    private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
-
-    private readonly HttpClient _httpClient;
-    private readonly string _clientId;
-    private readonly string _clientSecret;
-
-    public GoogleTokenRefreshService(HttpClient httpClient, IConfiguration configuration)
-    {
-        _httpClient = httpClient;
-        _clientId = configuration["Google:ClientId"]
-            ?? throw new InvalidOperationException("Google:ClientId is not configured.");
-        _clientSecret = configuration["Google:ClientSecret"]
-            ?? throw new InvalidOperationException("Google:ClientSecret is not configured.");
-    }
-
-    public async Task<GoogleTokenRefreshResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, TokenEndpoint)
-        {
-            Content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["client_id"] = _clientId,
-                ["client_secret"] = _clientSecret,
-                ["refresh_token"] = refreshToken,
-                ["grant_type"] = "refresh_token"
-            })
-        };
-
-        using var response = await _httpClient.SendAsync(request, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            return GoogleTokenRefreshResult.Failure(body);
-        }
-
-        using var json = JsonDocument.Parse(body);
-        var accessToken = json.RootElement.GetProperty("access_token").GetString()!;
-        var expiresIn = json.RootElement.GetProperty("expires_in").GetInt32();
-
-        return GoogleTokenRefreshResult.Success(accessToken, expiresIn);
+        var token = Guid.NewGuid().ToString("N");
+        var expiresAt = now.Add(AccessTokenLifetime);
+        return (token, expiresAt);
     }
 }
 ```
 
-- [ ] **Step 5: 執行測試確認通過**
+> 設計建議值為 15 分鐘；若要方便手動測試觀察自動重刷行為，可暫時改小（例如 `TimeSpan.FromMinutes(1)`），測試完再改回來。
 
-Run: `dotnet test --filter GoogleTokenRefreshServiceTests`
-Expected: 2 個測試全部 `Passed!`
+- [ ] **Step 4: 執行測試確認通過**
 
-- [ ] **Step 6: Commit**
+Run: `dotnet test --filter AppAccessTokenIssuerTests`
+Expected: 3 個測試全部 `Passed!`
+
+- [ ] **Step 5: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/Services/GoogleTokenRefreshResult.cs src/EasyGoogleAuth.Web/Services/GoogleTokenRefreshService.cs tests/EasyGoogleAuth.Web.Tests/Services/GoogleTokenRefreshServiceTests.cs
-git commit -m "feat: 新增 GoogleTokenRefreshService 呼叫 Google Token Endpoint 換發 Access Token"
+git add src/EasyGoogleAuth.Web/Services/AppAccessTokenIssuer.cs tests/EasyGoogleAuth.Web.Tests/Services/AppAccessTokenIssuerTests.cs
+git commit -m "feat: 新增 AppAccessTokenIssuer 核發應用程式自有 Access Token"
 ```
 
 ---
 
-## Task 5: 設定 Google + Cookie 驗證（Program.cs / appsettings）
+## Task 5: 設定 Cookie + Google 驗證（Program.cs / appsettings）
 
 **Files:**
 - Modify: `src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj`（加入 `Microsoft.AspNetCore.Authentication.Google` 套件）
@@ -459,8 +359,8 @@ git commit -m "feat: 新增 GoogleTokenRefreshService 呼叫 Google Token Endpoi
 - Modify: `src/EasyGoogleAuth.Web/appsettings.json`
 
 **Interfaces:**
-- Consumes: `GoogleTokenRefreshService`（Task 4）
-- Produces: 已註冊的 `CookieAuthenticationDefaults.AuthenticationScheme` 與 `GoogleDefaults.AuthenticationScheme`，供 Task 7 的 `AccountController` 呼叫 `Challenge(...)` 使用；`IConfiguration["Google:ClientId"]` / `["Google:ClientSecret"]` 設定鍵供 `GoogleTokenRefreshService` 與 `GoogleOptions` 共用
+- Consumes: 無
+- Produces: 已註冊的 `CookieAuthenticationDefaults.AuthenticationScheme` 與 `GoogleDefaults.AuthenticationScheme`，供 Task 7 的 `AccountController` 呼叫 `Challenge(...)` 使用；`IConfiguration["Google:ClientId"]` / `["Google:ClientSecret"]` 設定鍵供 `GoogleOptions` 使用
 
 - [ ] **Step 1: 加入 Google 驗證套件**
 
@@ -489,7 +389,7 @@ Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
 }
 ```
 
-> **注意（實測發現）：** `AddGoogle()` 底層的 `OAuthOptions.Validate()` 會在**每一個請求**進入 `AuthenticationMiddleware` 時被觸發（不只是觸發 Google 登入時），若 `ClientId`/`ClientSecret` 為空字串會拋出 `ArgumentException`，導致整個網站任何路徑都回傳 500。因此這裡必須放非空白的佔位字串，而不能留空字串，才能讓專案在未設定真實憑證前仍可正常啟動與瀏覽。
+> **注意：** `AddGoogle()` 底層的 `OAuthOptions.Validate()` 會在**每一個請求**進入 `AuthenticationMiddleware` 時被觸發（不只是觸發 Google 登入時），若 `ClientId`/`ClientSecret` 為空字串會拋出 `ArgumentException`，導致整個網站任何路徑都回傳 500。因此這裡必須放非空白的佔位字串，而不能留空字串，才能讓專案在未設定真實憑證前仍可正常啟動與瀏覽。
 
 - [ ] **Step 3: 用 User Secrets 設定真實 Google OAuth 憑證（手動步驟，需先在 Google Cloud Console 建立 OAuth 用戶端）**
 
@@ -514,28 +414,23 @@ using Microsoft.AspNetCore.Authentication.Google;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddHttpClient<GoogleTokenRefreshService>();
+builder.Services.AddScoped<AppTokenCookieEvents>();
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
+        options.EventsType = typeof(AppTokenCookieEvents);
+        options.ExpireTimeSpan = TimeSpan.FromDays(1);
+        options.SlidingExpiration = true;
     })
     .AddGoogle(options =>
     {
         options.ClientId = builder.Configuration["Google:ClientId"] ?? string.Empty;
         options.ClientSecret = builder.Configuration["Google:ClientSecret"] ?? string.Empty;
-        options.SaveTokens = true;
-        options.AccessType = "offline";
         options.Scope.Add("profile");
         options.Scope.Add("email");
-        options.Events.OnRedirectToAuthorizationEndpoint = context =>
-        {
-            context.RedirectUri += "&prompt=consent";
-            context.HttpContext.Response.Redirect(context.RedirectUri);
-            return Task.CompletedTask;
-        };
     });
 
 builder.Services.AddAuthorization();
@@ -562,42 +457,36 @@ app.MapControllerRoute(
 app.Run();
 ```
 
-（`options.EventsType = typeof(TokenRefreshCookieEvents)` 會在 Task 6 加入，此時先不設定，避免參照到尚未建立的類別。）
-
-> **注意（實測發現）：** `OnRedirectToAuthorizationEndpoint` 的預設委派本身就是「呼叫 `context.HttpContext.Response.Redirect(context.RedirectUri)`」；整個覆寫該委派時必須自己呼叫這行，否則等於把預設的重導向行為整個吃掉，觸發登入後會得到空白的 200 回應，而不是導向 Google 的重導向。
+（`AppTokenCookieEvents` 會在 Task 6 建立，此時先不建立，Program.cs 先寫好完整內容，Task 6 建立好類別後即可直接建置成功。）
 
 - [ ] **Step 5: 驗證建置與啟動成功**
 
 Run: `dotnet build`
-Expected: `Build succeeded.`
-
-Run: `dotnet run --project src/EasyGoogleAuth.Web`
-Expected: 主控台顯示 `Now listening on: https://localhost:xxxx`，瀏覽器造訪該網址可看到範本預設首頁（尚未套用登入保護，此為預期，Task 8 才會加上 `[Authorize]`）。按 Ctrl+C 停止。
+Expected: `Build succeeded.`（因為 `AppTokenCookieEvents` 尚未建立，此步驟預期會編譯失敗，屬於過渡狀態；建議把 Task 5 與 Task 6 視為同一次提交前的連續步驟，Task 6 完成後再一起驗證與 Commit）
 
 - [ ] **Step 6: Commit**
 
 ```bash
 git add src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj src/EasyGoogleAuth.Web/Program.cs src/EasyGoogleAuth.Web/appsettings.json
-git commit -m "feat: 設定 Cookie + Google OAuth 驗證（SaveTokens/AccessType offline/prompt consent）"
+git commit -m "feat: 設定 Cookie + Google OAuth 驗證（Cookie 1天階滑作為 Refresh Token 邊界）"
 ```
 
 ---
 
-## Task 6: TokenRefreshCookieEvents（自動重刷邏輯）
+## Task 6: AppTokenCookieEvents（自有 Token 核發與自動重刷）
 
 **Files:**
-- Create: `src/EasyGoogleAuth.Web/Services/TokenRefreshCookieEvents.cs`
-- Modify: `src/EasyGoogleAuth.Web/Program.cs`
+- Create: `src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs`
 
 **Interfaces:**
-- Consumes: `TokenExpiryEvaluator.ShouldRefresh(...)`（Task 3）、`GoogleTokenRefreshService.RefreshAsync(...)`（Task 4）
-- Produces: 註冊為 `CookieAuthenticationOptions.EventsType` 的 `TokenRefreshCookieEvents` 類別，於每次 Cookie 驗證時自動重刷即將過期的 Token
+- Consumes: `AppAccessTokenIssuer.Issue(DateTimeOffset now)`（Task 4）、`TokenExpiryEvaluator.ShouldRefresh(...)`（Task 3）
+- Produces: 註冊為 `CookieAuthenticationOptions.EventsType` 的 `AppTokenCookieEvents` 類別（已在 Task 5 的 Program.cs 中註冊 `options.EventsType = typeof(AppTokenCookieEvents)` 與 `builder.Services.AddScoped<AppTokenCookieEvents>()`），於登入當下核發、每次請求驗證時自動重刷即將過期的 Access Token
 
-> 此類別直接操作 `CookieValidatePrincipalContext`（需要完整的 HttpContext/驗證管線），依設計文件測試策略，其邏輯透過已測試過的 `TokenExpiryEvaluator`（Task 3）組成，本身以手動端對端測試驗證（見 Task 8 完成後的整合測試步驟），不另外撰寫需要模擬 HttpContext 的單元測試。
+> 此類別直接操作 `CookieSigningInContext` / `CookieValidatePrincipalContext`（需要完整的 HttpContext/驗證管線），依設計文件測試策略，其邏輯透過已測試過的 `TokenExpiryEvaluator`（Task 3）與 `AppAccessTokenIssuer`（Task 4）組成，本身以手動端對端測試驗證（見 Task 8 完成後的整合測試步驟），不另外撰寫需要模擬 HttpContext 的單元測試。
 
-- [ ] **Step 1: 實作 TokenRefreshCookieEvents**
+- [ ] **Step 1: 實作 AppTokenCookieEvents**
 
-Create `src/EasyGoogleAuth.Web/Services/TokenRefreshCookieEvents.cs`：
+Create `src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs`：
 
 ```csharp
 using System.Globalization;
@@ -606,89 +495,79 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace EasyGoogleAuth.Web.Services;
 
-public sealed class TokenRefreshCookieEvents : CookieAuthenticationEvents
+public sealed class AppTokenCookieEvents : CookieAuthenticationEvents
 {
-    private static readonly TimeSpan RefreshThreshold = TimeSpan.FromMinutes(5);
+    private readonly ILogger<AppTokenCookieEvents> _logger;
 
-    private readonly GoogleTokenRefreshService _tokenRefreshService;
-    private readonly ILogger<TokenRefreshCookieEvents> _logger;
-
-    public TokenRefreshCookieEvents(GoogleTokenRefreshService tokenRefreshService, ILogger<TokenRefreshCookieEvents> logger)
+    public AppTokenCookieEvents(ILogger<AppTokenCookieEvents> logger)
     {
-        _tokenRefreshService = tokenRefreshService;
         _logger = logger;
     }
 
-    public override async Task ValidatePrincipal(CookieValidatePrincipalContext context)
+    public override Task SigningIn(CookieSigningInContext context)
     {
-        var expiresAtValue = context.Properties.GetTokenValue("expires_at");
-        var refreshToken = context.Properties.GetTokenValue("refresh_token");
+        var (token, expiresAt) = AppAccessTokenIssuer.Issue(DateTimeOffset.UtcNow);
 
-        if (refreshToken is null || expiresAtValue is null)
+        context.Properties.StoreTokens(new[]
         {
-            return;
+            new AuthenticationToken { Name = "app_access_token", Value = token },
+            new AuthenticationToken
+            {
+                Name = "app_access_token_expires_at",
+                Value = expiresAt.ToString("o", CultureInfo.InvariantCulture)
+            }
+        });
+
+        _logger.LogInformation("Issued app access token, expires at {ExpiresAt}", expiresAt);
+
+        return Task.CompletedTask;
+    }
+
+    public override Task ValidatePrincipal(CookieValidatePrincipalContext context)
+    {
+        var expiresAtValue = context.Properties.GetTokenValue("app_access_token_expires_at");
+
+        if (expiresAtValue is null ||
+            !DateTimeOffset.TryParse(expiresAtValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var expiresAt))
+        {
+            return Task.CompletedTask;
         }
 
-        if (!DateTimeOffset.TryParse(expiresAtValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var expiresAt))
+        if (!TokenExpiryEvaluator.ShouldRefresh(expiresAt, DateTimeOffset.UtcNow, TimeSpan.Zero))
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        if (!TokenExpiryEvaluator.ShouldRefresh(expiresAt, DateTimeOffset.UtcNow, RefreshThreshold))
-        {
-            return;
-        }
-
-        var result = await _tokenRefreshService.RefreshAsync(refreshToken);
-
-        if (!result.IsSuccess)
-        {
-            _logger.LogWarning("Google token refresh failed: {Error}", result.Error);
-            context.RejectPrincipal();
-            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return;
-        }
-
-        context.Properties.UpdateTokenValue("access_token", result.AccessToken!);
+        var (token, newExpiresAt) = AppAccessTokenIssuer.Issue(DateTimeOffset.UtcNow);
+        context.Properties.UpdateTokenValue("app_access_token", token);
         context.Properties.UpdateTokenValue(
-            "expires_at",
-            DateTimeOffset.UtcNow.AddSeconds(result.ExpiresInSeconds).ToString("o", CultureInfo.InvariantCulture));
+            "app_access_token_expires_at",
+            newExpiresAt.ToString("o", CultureInfo.InvariantCulture));
 
         context.ShouldRenew = true;
+
+        _logger.LogInformation("Refreshed app access token, new expiry {ExpiresAt}", newExpiresAt);
+
+        return Task.CompletedTask;
     }
 }
 ```
 
-- [ ] **Step 2: 在 Program.cs 註冊事件類別**
+> **注意：** `SigningIn` 用 `StoreTokens` 而不是 `UpdateTokenValue`——因為此時 Cookie 的 Token 清單是空的，`UpdateTokenValue` 只能更新「已存在」的鍵，對不存在的鍵呼叫會靜默失敗、什麼都不會發生。`StoreTokens` 才能真正把這兩個鍵寫入清單。`ValidatePrincipal` 因為鍵已經在 `SigningIn` 時建立過，才能用 `UpdateTokenValue` 正常更新。
 
-Modify `src/EasyGoogleAuth.Web/Program.cs`：
-
-在 `builder.Services.AddHttpClient<GoogleTokenRefreshService>();` 之後加入：
-
-```csharp
-builder.Services.AddScoped<TokenRefreshCookieEvents>();
-```
-
-在 `.AddCookie(options => { options.LoginPath = "/Account/Login"; })` 內加入 `EventsType` 設定，修改為：
-
-```csharp
-    .AddCookie(options =>
-    {
-        options.LoginPath = "/Account/Login";
-        options.EventsType = typeof(TokenRefreshCookieEvents);
-    })
-```
-
-- [ ] **Step 3: 驗證建置成功**
+- [ ] **Step 2: 驗證建置成功**
 
 Run: `dotnet build`
 Expected: `Build succeeded.`（此任務無獨立單元測試，行為將於 Task 8 完成後以端對端方式驗證）
 
-- [ ] **Step 4: Commit**
+Run: `dotnet test`
+Expected: 10 個測試全部 `Passed!`（Task 3 的 7 個 + Task 4 的 3 個）
+
+- [ ] **Step 3: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/Services/TokenRefreshCookieEvents.cs src/EasyGoogleAuth.Web/Program.cs
-git commit -m "feat: 新增 TokenRefreshCookieEvents 於 Cookie 驗證時自動重刷 Google Token"
+git add src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs
+git commit -m "feat: 新增 AppTokenCookieEvents 於登入時核發、Cookie 驗證時自動重刷自有 Access Token"
 ```
 
 ---
@@ -777,8 +656,8 @@ Expected: `Build succeeded.`
 
 - [ ] **Step 4: 手動驗證登入導向（需已完成 Task 5 Step 3 的 User Secrets 設定）**
 
-Run: `dotnet run --project src/EasyGoogleAuth.Web`，瀏覽器造訪 `https://localhost:xxxx/Account/Login`，點擊「使用 Google 登入」。
-Expected: 導向 Google 帳號選擇/同意畫面，且授權網址包含 `access_type=offline` 與 `prompt=consent`（可從瀏覽器網址列確認）。若尚未設定真實憑證，此步驟會顯示 Google 的用戶端設定錯誤，屬預期行為，待 Task 9 完成 Google Cloud Console 設定後補測。
+Run: `dotnet run --project src/EasyGoogleAuth.Web`，瀏覽器造訪應用程式的登入頁（實際網址見 `src/EasyGoogleAuth.Web/Properties/launchSettings.json` 的 `applicationUrl`），點擊「使用 Google 登入」。
+Expected: 導向 Google 帳號選擇/同意畫面，且授權網址的 `scope` 參數為 `openid profile email`。若尚未設定真實憑證，此步驟會顯示 Google 的用戶端設定錯誤，屬預期行為。
 
 - [ ] **Step 5: Commit**
 
@@ -789,7 +668,7 @@ git commit -m "feat: 新增 AccountController 與 Login 畫面（Google 登入/�
 
 ---
 
-## Task 8: HomeController + 受保護首頁（使用者資訊、Token 到期倒數、手動重刷）
+## Task 8: HomeController + 受保護首頁（使用者資訊、Access Token 到期倒數、手動重刷）
 
 **Files:**
 - Modify: `src/EasyGoogleAuth.Web/Controllers/HomeController.cs`
@@ -799,7 +678,7 @@ git commit -m "feat: 新增 AccountController 與 Login 畫面（Google 登入/�
 - Create: `src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs`
 
 **Interfaces:**
-- Consumes: `GoogleTokenRefreshService.RefreshAsync(...)`（Task 4）、`CookieAuthenticationDefaults.AuthenticationScheme`（Task 5）
+- Consumes: `AppAccessTokenIssuer.Issue(DateTimeOffset now)`（Task 4）、`CookieAuthenticationDefaults.AuthenticationScheme`（Task 5）
 - Produces: `[Authorize]` 保護的 `GET /`（`Home/Index`）與 `POST /Home/RefreshToken`，最終使用者可見畫面
 
 - [ ] **Step 1: 建立 HomeIndexViewModel**
@@ -823,7 +702,7 @@ public class HomeIndexViewModel
     public static HomeIndexViewModel FromAuthenticateResult(AuthenticateResult authenticateResult)
     {
         var principal = authenticateResult.Principal;
-        var expiresAtValue = authenticateResult.Properties?.GetTokenValue("expires_at");
+        var expiresAtValue = authenticateResult.Properties?.GetTokenValue("app_access_token_expires_at");
 
         DateTimeOffset? expiresAt = null;
         if (expiresAtValue is not null &&
@@ -861,13 +740,6 @@ namespace EasyGoogleAuth.Web.Controllers;
 [Authorize]
 public class HomeController : Controller
 {
-    private readonly GoogleTokenRefreshService _tokenRefreshService;
-
-    public HomeController(GoogleTokenRefreshService tokenRefreshService)
-    {
-        _tokenRefreshService = tokenRefreshService;
-    }
-
     public async Task<IActionResult> Index()
     {
         var authenticateResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -880,25 +752,20 @@ public class HomeController : Controller
     public async Task<IActionResult> RefreshToken()
     {
         var authenticateResult = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        var refreshToken = authenticateResult.Properties?.GetTokenValue("refresh_token");
+        var properties = authenticateResult.Properties;
 
-        if (refreshToken is not null)
+        if (properties is not null)
         {
-            var result = await _tokenRefreshService.RefreshAsync(refreshToken);
+            var (token, expiresAt) = AppAccessTokenIssuer.Issue(DateTimeOffset.UtcNow);
+            properties.UpdateTokenValue("app_access_token", token);
+            properties.UpdateTokenValue(
+                "app_access_token_expires_at",
+                expiresAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
 
-            if (result.IsSuccess)
-            {
-                var properties = authenticateResult.Properties!;
-                properties.UpdateTokenValue("access_token", result.AccessToken!);
-                properties.UpdateTokenValue(
-                    "expires_at",
-                    DateTimeOffset.UtcNow.AddSeconds(result.ExpiresInSeconds).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
-
-                await HttpContext.SignInAsync(
-                    CookieAuthenticationDefaults.AuthenticationScheme,
-                    authenticateResult.Principal!,
-                    properties);
-            }
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                authenticateResult.Principal!,
+                properties);
         }
 
         return RedirectToAction("Index");
@@ -906,6 +773,7 @@ public class HomeController : Controller
 
     [AllowAnonymous]
     [Route("/Home/Error")]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
@@ -1004,25 +872,30 @@ Replace `src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml` 全部內容為：
 - [ ] **Step 6: 驗證建置成功**
 
 Run: `dotnet build`
-Expected: `Build succeeded.`
+Expected: `Build succeeded.`，0 個警告、0 個錯誤
+
+Run: `dotnet test`
+Expected: 10 個測試全部 `Passed!`
 
 - [ ] **Step 7: 端對端手動驗證完整登入 + 重刷流程（需已設定真實 Google OAuth 憑證）**
 
 Run: `dotnet run --project src/EasyGoogleAuth.Web`
-1. 瀏覽器造訪 `https://localhost:xxxx/`
+1. 瀏覽器造訪應用程式首頁網址
    Expected: 未登入 → 自動導向 `/Account/Login`
 2. 點擊「使用 Google 登入」，完成 Google 帳號授權
    Expected: 導回首頁，顯示姓名、Email、頭像與 Access Token 到期時間倒數
 3. 點擊「手動重刷 Token」
    Expected: 頁面重新載入，Token 到期時間更新為新的到期時間（比原本晚）
-4. 點擊「登出」
-   Expected: 導回 `/Account/Login`，再次造訪 `/` 需重新登入
+4. 用瀏覽器開發者工具清除本網站 Cookie 後重新整理首頁
+   Expected: 被導向 `/Account/Login`，需重新走一次完整的 Google 登入流程
+5. 點擊「登出」
+   Expected: 導回 `/Account/Login`，再次造訪首頁需重新登入
 
 - [ ] **Step 8: Commit**
 
 ```bash
 git add -A src/EasyGoogleAuth.Web/Controllers/HomeController.cs src/EasyGoogleAuth.Web/Views/Home src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs
-git commit -m "feat: 新增受保護首頁，顯示使用者資訊、Token 到期倒數與手動重刷按鈕"
+git commit -m "feat: 新增受保護首頁，顯示使用者資訊、Access Token 到期倒數與手動重刷按鈕"
 ```
 
 ---
@@ -1045,8 +918,11 @@ Replace `README.md` 全部內容為：
 
 Gordon Hung Learning Easy Google Auth
 
-ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入，
-以及 Access Token / Refresh Token 的伺服器端儲存與自動、手動重刷行為。
+ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入。
+Google 僅用於一次性取得使用者身份（email/name/picture），
+登入之後由應用程式自己核發並管理 Access Token（過期自動靜默重刷）
+與 Refresh Token（Cookie 本身，使用者有活動即階滑延長；
+Cookie 過期或不存在時需重新走一次完整的 Google 登入流程）。
 
 設計文件：`docs/superpowers/specs/2026-07-11-google-auth-design.md`
 實作計畫：`docs/superpowers/plans/2026-07-11-google-auth-login.md`
@@ -1056,7 +932,10 @@ ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入，
 1. 前往 [Google Cloud Console](https://console.cloud.google.com/) 建立專案（若尚未建立）
 2. 進入「API 和服務」→「憑證」→「建立憑證」→「OAuth 用戶端 ID」
 3. 應用程式類型選擇「網頁應用程式」
-4. 在「已授權的重新導向 URI」加入：`https://localhost:{你的本機連接埠}/signin-google`
+4. 在「已授權的重新導向 URI」加入：`{你實際執行的網址}/signin-google`
+   （實際網址請看 `src/EasyGoogleAuth.Web/Properties/launchSettings.json` 的 `applicationUrl`。
+   此檔案不進版控，每台機器 / 每次重新 scaffold 產生的埠號可能不同，
+   **必須和瀏覽器實際造訪的網址逐字元一致**，否則會出現 `redirect_uri_mismatch` 錯誤）
 5. 建立完成後取得 `Client ID` 與 `Client Secret`
 
 ## 設定機密資訊（User Secrets）
@@ -1069,13 +948,16 @@ dotnet user-secrets set "Google:ClientId" "<你的 Client ID>"
 dotnet user-secrets set "Google:ClientSecret" "<你的 Client Secret>"
 ```
 
+若尚未設定，`appsettings.json` 內建的佔位字串會讓專案仍可正常啟動與瀏覽，
+只有實際觸發 Google 登入時才會因為用戶端不存在而失敗。
+
 ## 執行專案
 
 ```bash
 dotnet run --project src/EasyGoogleAuth.Web
 ```
 
-瀏覽器造訪主控台顯示的 `https://localhost:xxxx`，會自動導向登入頁。
+瀏覽器造訪主控台顯示的網址，會自動導向登入頁。
 
 ## 執行測試
 
