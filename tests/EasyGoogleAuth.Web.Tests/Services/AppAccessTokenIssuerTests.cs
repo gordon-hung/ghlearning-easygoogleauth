@@ -17,13 +17,13 @@ public class AppAccessTokenIssuerTests
     }
 
     [Fact]
-    public void Issue_ReturnsExpiresAt15MinutesAfterNow()
+    public void Issue_ReturnsExpiresAtOneAccessTokenLifetimeAfterNow()
     {
         var now = DateTimeOffset.UtcNow;
 
         var (_, expiresAt) = AppAccessTokenIssuer.Issue(now);
 
-        Assert.Equal(now.AddMinutes(15), expiresAt);
+        Assert.Equal(now.Add(AppAccessTokenIssuer.AccessTokenLifetime), expiresAt);
     }
 
     [Fact]

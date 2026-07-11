@@ -13,7 +13,7 @@ builder.Services
     {
         options.LoginPath = "/Account/Login";
         options.EventsType = typeof(AppTokenCookieEvents);
-        options.ExpireTimeSpan = TimeSpan.FromDays(1);
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
         options.SlidingExpiration = true;
     })
     .AddGoogle(options =>
