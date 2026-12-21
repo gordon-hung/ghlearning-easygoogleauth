@@ -1,10 +1,10 @@
-# GHLearning-EasyGoogleAuth
+# ghlearning-easygoogleauth
 
-[![.NET](https://github.com/gordon-hung/GHLearning-EasyGoogleAuth/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/GHLearning-EasyGoogleAuth/actions/workflows/dotnet.yml)
+[![.NET](https://github.com/gordon-hung/ghlearning-easygoogleauth/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-easygoogleauth/actions/workflows/dotnet.yml)
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/GHLearning-EasyGoogleAuth)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-easygoogleauth)
 
-[![codecov](https://codecov.io/gh/gordon-hung/GHLearning-EasyGoogleAuth/graph/badge.svg?token=DdVkrafzsW)](https://codecov.io/gh/gordon-hung/GHLearning-EasyGoogleAuth)
+[![codecov](https://codecov.io/gh/gordon-hung/ghlearning-easygoogleauth/graph/badge.svg?token=DdVkrafzsW)](https://codecov.io/gh/gordon-hung/ghlearning-easygoogleauth)
 
 
 

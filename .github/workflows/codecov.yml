@@ -17,7 +17,7 @@ jobs:
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       # Restore dependencies
       - name: Restore dependencies
@@ -37,4 +37,4 @@ jobs:
         uses: codecov/codecov-action@v5
         with:
             token: ${{ secrets.CODECOV_TOKEN }}
-            slug: gordon-hung/GHLearning-EasyGoogleAuth
+            slug: gordon-hung/ghlearning-easygoogleauth
