@@ -63,7 +63,9 @@ Access Token expiry only triggers a silent local reissue (no network call, canno
 No mocking framework (no Moq/NSubstitute) — the codebase deliberately hand-builds the minimal ASP.NET Core objects needed:
 - `AppTokenCookieEvents` tests construct `CookieSigningInContext` / `CookieValidatePrincipalContext` directly with `NullLogger<T>.Instance`. This only works because the implementation never calls anything requiring `HttpContext.RequestServices` (e.g. no `SignOutAsync`) — if you add such a call, this testing approach breaks and needs reconsidering.
 - `HomeIndexViewModelTests` construct `AuthenticateResult`/`AuthenticationTicket` manually rather than mocking.
-- `AccountController`/`HomeController` are intentionally *not* unit tested — doing so would require either a mocking library or hand-writing a fake `IAuthenticationService`, plus dealing with `Url.Action` needing `IUrlHelperFactory`. This was a deliberate scope decision, not an oversight.
+- `AccountController`/`HomeController` are tested through the real pipeline with `WebApplicationFactory` (`IsolatedAppFactory`), still without a mocking library.
+- Tests must stay isolated: never connect to Google or any other external service. Assert the redirect to Google instead of following it.
+- Keep line coverage at 80% or above, and make sure `dotnet build` succeeds without new warnings.
 
 ## Known pitfalls (from prior debugging sessions)
 
