@@ -44,19 +44,19 @@ Access Token 過期只代表「該靜默重新核發一個新的」，不影響�
 
 | 元件 | 檔案 | 職責 |
 |---|---|---|
-| `Program.cs` | `src/EasyGoogleAuth.Web/Program.cs` | 設定 Cookie 驗證（`ExpireTimeSpan`、`SlidingExpiration`、`EventsType`）與 Google OAuth Handler（`ClientId`/`ClientSecret`/`Scope`），不設定 `SaveTokens`、`AccessType`、consent 相關參數 |
-| `AppAccessTokenIssuer` | `src/EasyGoogleAuth.Web/Services/AppAccessTokenIssuer.cs` | 純本地邏輯，`Issue(DateTimeOffset now) -> (string Token, DateTimeOffset ExpiresAt)`，產生隨機字串與到期時間，不呼叫任何外部服務 |
-| `TokenExpiryEvaluator` | `src/EasyGoogleAuth.Web/Services/TokenExpiryEvaluator.cs` | 純本地邏輯，`ShouldRefresh(expiresAt, now, threshold) -> bool`，判斷是否需要重新核發 |
-| `AppTokenCookieEvents` | `src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs` | 繼承 `CookieAuthenticationEvents`：`SigningIn` 於登入當下核發初始 Access Token；`ValidatePrincipal` 於每次請求檢查是否過期，過期就靜默重新核發（`threshold = TimeSpan.Zero`，即「已過期才重刷」） |
-| `AccountController` | `src/EasyGoogleAuth.Web/Controllers/AccountController.cs` | `Login`（顯示登入頁）、`GoogleLogin`（觸發 `Challenge(GoogleDefaults.AuthenticationScheme)`）、`Logout` |
-| `HomeController` | `src/EasyGoogleAuth.Web/Controllers/HomeController.cs` | `[Authorize]` 保護的 `Index`（顯示使用者資訊與 Access Token 到期時間）、`RefreshToken`（手動立即重新核發）、`Error` |
-| `HomeIndexViewModel` | `src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs` | 從 `AuthenticateResult` 組出畫面用的姓名/Email/頭像/到期時間 |
+| `Program.cs` | `src/GHLearning.GoogleAuthSample.Web/Program.cs` | 設定 Cookie 驗證（`ExpireTimeSpan`、`SlidingExpiration`、`EventsType`）與 Google OAuth Handler（`ClientId`/`ClientSecret`/`Scope`），不設定 `SaveTokens`、`AccessType`、consent 相關參數 |
+| `AppAccessTokenIssuer` | `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs` | 純本地邏輯，`Issue(DateTimeOffset now) -> (string Token, DateTimeOffset ExpiresAt)`，產生隨機字串與到期時間，不呼叫任何外部服務 |
+| `TokenExpiryEvaluator` | `src/GHLearning.GoogleAuthSample.Web/Services/TokenExpiryEvaluator.cs` | 純本地邏輯，`ShouldRefresh(expiresAt, now, threshold) -> bool`，判斷是否需要重新核發 |
+| `AppTokenCookieEvents` | `src/GHLearning.GoogleAuthSample.Web/Services/AppTokenCookieEvents.cs` | 繼承 `CookieAuthenticationEvents`：`SigningIn` 於登入當下核發初始 Access Token；`ValidatePrincipal` 於每次請求檢查是否過期，過期就靜默重新核發（`threshold = TimeSpan.Zero`，即「已過期才重刷」） |
+| `AccountController` | `src/GHLearning.GoogleAuthSample.Web/Controllers/AccountController.cs` | `Login`（顯示登入頁）、`GoogleLogin`（觸發 `Challenge(GoogleDefaults.AuthenticationScheme)`）、`Logout` |
+| `HomeController` | `src/GHLearning.GoogleAuthSample.Web/Controllers/HomeController.cs` | `[Authorize]` 保護的 `Index`（顯示使用者資訊與 Access Token 到期時間）、`RefreshToken`（手動立即重新核發）、`Error` |
+| `HomeIndexViewModel` | `src/GHLearning.GoogleAuthSample.Web/Models/HomeIndexViewModel.cs` | 從 `AuthenticateResult` 組出畫面用的姓名/Email/頭像/到期時間 |
 
 ### 專案結構
 
 ```
 /src
-  EasyGoogleAuth.Web/
+  GHLearning.GoogleAuthSample.Web/
     Program.cs
     appsettings.json          # 不含真實機密，Client Secret 走 User Secrets
     Controllers/
@@ -73,7 +73,7 @@ Access Token 過期只代表「該靜默重新核發一個新的」，不影響�
       Home/Index.cshtml
       Shared/_Layout.cshtml
 /tests
-  EasyGoogleAuth.Web.Tests/
+  GHLearning.GoogleAuthSample.Web.Tests/
     Services/
       AppAccessTokenIssuerTests.cs
       TokenExpiryEvaluatorTests.cs
@@ -111,7 +111,7 @@ Access Token 過期只代表「該靜默重新核發一個新的」，不影響�
 ## 已知限制與實作備忘
 
 - **`appsettings.json` 的 `Google:ClientId`/`Google:ClientSecret` 不可為空字串**：`AddGoogle()` 底層的 `OAuthOptions.Validate()` 會在每一個請求進入 `AuthenticationMiddleware` 時被觸發（不只是觸發 Google 登入時），空字串會拋出 `ArgumentException`，導致整站任何路徑都回傳 500。因此 `appsettings.json` 放的是非空白佔位字串（`REPLACE_WITH_GOOGLE_CLIENT_ID` / `REPLACE_WITH_GOOGLE_CLIENT_SECRET`），真實機密透過 `dotnet user-secrets` 或 `launchSettings.json` 的環境變數覆蓋
-- Google Cloud Console 的「已授權的重新導向 URI」必須和瀏覽器實際造訪的網址（含 port）逐字元一致，否則會出現 `redirect_uri_mismatch`；本機的埠號請看 `src/EasyGoogleAuth.Web/Properties/launchSettings.json`（此檔案不進版控，每台機器產生的埠號可能不同）
+- Google Cloud Console 的「已授權的重新導向 URI」必須和瀏覽器實際造訪的網址（含 port）逐字元一致，否則會出現 `redirect_uri_mismatch`；本機的埠號請看 `src/GHLearning.GoogleAuthSample.Web/Properties/launchSettings.json`（此檔案不進版控，每台機器產生的埠號可能不同）
 - 多個平行請求可能在 Access Token 到期臨界點同時各自觸發一次重刷（未實作分散式鎖），但因為是本地邏輯、成本極低，這是可接受的簡化
 
 ## 測試策略

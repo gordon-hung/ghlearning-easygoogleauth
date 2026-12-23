@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GHLearning.GoogleAuthSample.Web.Tests/GHLearning.GoogleAuthSample.Web.Tests.csproj" />
+  </Folder>
+</Solution>

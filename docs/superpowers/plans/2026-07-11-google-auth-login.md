@@ -24,8 +24,8 @@
 ## Task 1: 建立方案與 Web 專案骨架
 
 **Files:**
-- Create: `EasyGoogleAuth.slnx`
-- Create: `src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj`（及 `dotnet new mvc` 產生的預設檔案）
+- Create: `GHLearning.GoogleAuthSample.slnx`
+- Create: `src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj`（及 `dotnet new mvc` 產生的預設檔案）
 
 **Interfaces:**
 - Consumes: 無（起始任務）
@@ -40,23 +40,23 @@ Expected: 輸出包含 `10.0.x` 開頭的版本
 
 Run（於 repo 根目錄）：
 ```bash
-dotnet new sln -n EasyGoogleAuth
+dotnet new sln -n GHLearning.GoogleAuthSample
 ```
 
-Expected: 產生 `EasyGoogleAuth.slnx`（.NET 10 SDK 預設使用新版 `.slnx` 方案檔格式，而非傳統 `.sln`，後續 `dotnet sln` 指令一律指向這個檔名）
+Expected: 產生 `GHLearning.GoogleAuthSample.slnx`（.NET 10 SDK 預設使用新版 `.slnx` 方案檔格式，而非傳統 `.sln`，後續 `dotnet sln` 指令一律指向這個檔名）
 
 - [ ] **Step 3: 建立 MVC 專案**
 
 Run:
 ```bash
-dotnet new mvc -n EasyGoogleAuth.Web -o src/EasyGoogleAuth.Web --framework net10.0
+dotnet new mvc -n GHLearning.GoogleAuthSample.Web -o src/GHLearning.GoogleAuthSample.Web --framework net10.0
 ```
 
 - [ ] **Step 4: 加入方案**
 
 Run:
 ```bash
-dotnet sln EasyGoogleAuth.slnx add src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj
+dotnet sln GHLearning.GoogleAuthSample.slnx add src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj
 ```
 
 - [ ] **Step 5: 驗證建置成功**
@@ -67,8 +67,8 @@ Expected: `Build succeeded.`，無錯誤訊息
 - [ ] **Step 6: Commit**
 
 ```bash
-git add EasyGoogleAuth.slnx src/EasyGoogleAuth.Web
-git commit -m "scaffold: 建立 EasyGoogleAuth.Web MVC 專案骨架"
+git add GHLearning.GoogleAuthSample.slnx src/GHLearning.GoogleAuthSample.Web
+git commit -m "scaffold: 建立 GHLearning.GoogleAuthSample.Web MVC 專案骨架"
 ```
 
 ---
@@ -76,25 +76,25 @@ git commit -m "scaffold: 建立 EasyGoogleAuth.Web MVC 專案骨架"
 ## Task 2: 建立測試專案
 
 **Files:**
-- Create: `tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj`
+- Create: `tests/GHLearning.GoogleAuthSample.Web.Tests/GHLearning.GoogleAuthSample.Web.Tests.csproj`
 
 **Interfaces:**
-- Consumes: `src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj`（專案參照）
+- Consumes: `src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj`（專案參照）
 - Produces: 可執行 `dotnet test` 的測試專案，供後續任務加入實際測試
 
 - [ ] **Step 1: 建立 xUnit 測試專案**
 
 Run:
 ```bash
-dotnet new xunit -n EasyGoogleAuth.Web.Tests -o tests/EasyGoogleAuth.Web.Tests --framework net10.0
+dotnet new xunit -n GHLearning.GoogleAuthSample.Web.Tests -o tests/GHLearning.GoogleAuthSample.Web.Tests --framework net10.0
 ```
 
 - [ ] **Step 2: 加入專案參照與方案**
 
 Run:
 ```bash
-dotnet add tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj reference src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj
-dotnet sln EasyGoogleAuth.slnx add tests/EasyGoogleAuth.Web.Tests/EasyGoogleAuth.Web.Tests.csproj
+dotnet add tests/GHLearning.GoogleAuthSample.Web.Tests/GHLearning.GoogleAuthSample.Web.Tests.csproj reference src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj
+dotnet sln GHLearning.GoogleAuthSample.slnx add tests/GHLearning.GoogleAuthSample.Web.Tests/GHLearning.GoogleAuthSample.Web.Tests.csproj
 ```
 
 - [ ] **Step 3: 驗證測試可執行**
@@ -104,13 +104,13 @@ Expected: 範本內建的 `Test1` 通過，輸出 `Passed!`
 
 - [ ] **Step 4: 移除範本佔位測試檔**
 
-刪除 `tests/EasyGoogleAuth.Web.Tests/UnitTest1.cs`（範本產生的佔位測試，後續任務會加入真正的測試檔案）
+刪除 `tests/GHLearning.GoogleAuthSample.Web.Tests/UnitTest1.cs`（範本產生的佔位測試，後續任務會加入真正的測試檔案）
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add tests/EasyGoogleAuth.Web.Tests EasyGoogleAuth.slnx
-git commit -m "test: 建立 EasyGoogleAuth.Web.Tests 測試專案骨架"
+git add tests/GHLearning.GoogleAuthSample.Web.Tests GHLearning.GoogleAuthSample.slnx
+git commit -m "test: 建立 GHLearning.GoogleAuthSample.Web.Tests 測試專案骨架"
 ```
 
 ---
@@ -118,8 +118,8 @@ git commit -m "test: 建立 EasyGoogleAuth.Web.Tests 測試專案骨架"
 ## Task 3: TokenExpiryEvaluator（Token 到期判斷純邏輯）
 
 **Files:**
-- Create: `src/EasyGoogleAuth.Web/Services/TokenExpiryEvaluator.cs`
-- Test: `tests/EasyGoogleAuth.Web.Tests/Services/TokenExpiryEvaluatorTests.cs`
+- Create: `src/GHLearning.GoogleAuthSample.Web/Services/TokenExpiryEvaluator.cs`
+- Test: `tests/GHLearning.GoogleAuthSample.Web.Tests/Services/TokenExpiryEvaluatorTests.cs`
 
 **Interfaces:**
 - Consumes: 無
@@ -127,14 +127,14 @@ git commit -m "test: 建立 EasyGoogleAuth.Web.Tests 測試專案骨架"
 
 - [ ] **Step 1: 寫失敗測試**
 
-Create `tests/EasyGoogleAuth.Web.Tests/Services/TokenExpiryEvaluatorTests.cs`：
+Create `tests/GHLearning.GoogleAuthSample.Web.Tests/Services/TokenExpiryEvaluatorTests.cs`：
 
 ```csharp
 using System;
-using EasyGoogleAuth.Web.Services;
+using GHLearning.GoogleAuthSample.Web.Services;
 using Xunit;
 
-namespace EasyGoogleAuth.Web.Tests.Services;
+namespace GHLearning.GoogleAuthSample.Web.Tests.Services;
 
 public class TokenExpiryEvaluatorTests
 {
@@ -221,10 +221,10 @@ Expected: FAIL（編譯錯誤，因為 `TokenExpiryEvaluator` 尚未存在）
 
 - [ ] **Step 3: 實作最小可行程式碼**
 
-Create `src/EasyGoogleAuth.Web/Services/TokenExpiryEvaluator.cs`：
+Create `src/GHLearning.GoogleAuthSample.Web/Services/TokenExpiryEvaluator.cs`：
 
 ```csharp
-namespace EasyGoogleAuth.Web.Services;
+namespace GHLearning.GoogleAuthSample.Web.Services;
 
 public static class TokenExpiryEvaluator
 {
@@ -248,7 +248,7 @@ Expected: 7 個測試全部 `Passed!`
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/Services/TokenExpiryEvaluator.cs tests/EasyGoogleAuth.Web.Tests/Services/TokenExpiryEvaluatorTests.cs
+git add src/GHLearning.GoogleAuthSample.Web/Services/TokenExpiryEvaluator.cs tests/GHLearning.GoogleAuthSample.Web.Tests/Services/TokenExpiryEvaluatorTests.cs
 git commit -m "feat: 新增 TokenExpiryEvaluator 判斷 Token 是否需要重刷"
 ```
 
@@ -257,8 +257,8 @@ git commit -m "feat: 新增 TokenExpiryEvaluator 判斷 Token 是否需要重刷
 ## Task 4: AppAccessTokenIssuer（自有 Access Token 核發邏輯）
 
 **Files:**
-- Create: `src/EasyGoogleAuth.Web/Services/AppAccessTokenIssuer.cs`
-- Test: `tests/EasyGoogleAuth.Web.Tests/Services/AppAccessTokenIssuerTests.cs`
+- Create: `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs`
+- Test: `tests/GHLearning.GoogleAuthSample.Web.Tests/Services/AppAccessTokenIssuerTests.cs`
 
 **Interfaces:**
 - Consumes: 無
@@ -266,14 +266,14 @@ git commit -m "feat: 新增 TokenExpiryEvaluator 判斷 Token 是否需要重刷
 
 - [ ] **Step 1: 寫失敗測試**
 
-Create `tests/EasyGoogleAuth.Web.Tests/Services/AppAccessTokenIssuerTests.cs`：
+Create `tests/GHLearning.GoogleAuthSample.Web.Tests/Services/AppAccessTokenIssuerTests.cs`：
 
 ```csharp
 using System;
-using EasyGoogleAuth.Web.Services;
+using GHLearning.GoogleAuthSample.Web.Services;
 using Xunit;
 
-namespace EasyGoogleAuth.Web.Tests.Services;
+namespace GHLearning.GoogleAuthSample.Web.Tests.Services;
 
 public class AppAccessTokenIssuerTests
 {
@@ -317,10 +317,10 @@ Expected: FAIL（編譯錯誤，因為 `AppAccessTokenIssuer` 尚未存在）
 
 - [ ] **Step 3: 實作 AppAccessTokenIssuer**
 
-Create `src/EasyGoogleAuth.Web/Services/AppAccessTokenIssuer.cs`：
+Create `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs`：
 
 ```csharp
-namespace EasyGoogleAuth.Web.Services;
+namespace GHLearning.GoogleAuthSample.Web.Services;
 
 public static class AppAccessTokenIssuer
 {
@@ -345,7 +345,7 @@ Expected: 3 個測試全部 `Passed!`
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/Services/AppAccessTokenIssuer.cs tests/EasyGoogleAuth.Web.Tests/Services/AppAccessTokenIssuerTests.cs
+git add src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs tests/GHLearning.GoogleAuthSample.Web.Tests/Services/AppAccessTokenIssuerTests.cs
 git commit -m "feat: 新增 AppAccessTokenIssuer 核發應用程式自有 Access Token"
 ```
 
@@ -354,9 +354,9 @@ git commit -m "feat: 新增 AppAccessTokenIssuer 核發應用程式自有 Access
 ## Task 5: 設定 Cookie + Google 驗證（Program.cs / appsettings）
 
 **Files:**
-- Modify: `src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj`（加入 `Microsoft.AspNetCore.Authentication.Google` 套件）
-- Modify: `src/EasyGoogleAuth.Web/Program.cs`
-- Modify: `src/EasyGoogleAuth.Web/appsettings.json`
+- Modify: `src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj`（加入 `Microsoft.AspNetCore.Authentication.Google` 套件）
+- Modify: `src/GHLearning.GoogleAuthSample.Web/Program.cs`
+- Modify: `src/GHLearning.GoogleAuthSample.Web/appsettings.json`
 
 **Interfaces:**
 - Consumes: 無
@@ -366,12 +366,12 @@ git commit -m "feat: 新增 AppAccessTokenIssuer 核發應用程式自有 Access
 
 Run:
 ```bash
-dotnet add src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj package Microsoft.AspNetCore.Authentication.Google
+dotnet add src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj package Microsoft.AspNetCore.Authentication.Google
 ```
 
 - [ ] **Step 2: 在 appsettings.json 加入設定鍵（不含真實機密，但不可為空字串）**
 
-Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
+Modify `src/GHLearning.GoogleAuthSample.Web/appsettings.json`，在最外層物件加入：
 
 ```json
 {
@@ -393,7 +393,7 @@ Modify `src/EasyGoogleAuth.Web/appsettings.json`，在最外層物件加入：
 
 - [ ] **Step 3: 用 User Secrets 設定真實 Google OAuth 憑證（手動步驟，需先在 Google Cloud Console 建立 OAuth 用戶端）**
 
-Run（於 `src/EasyGoogleAuth.Web` 目錄下）：
+Run（於 `src/GHLearning.GoogleAuthSample.Web` 目錄下）：
 ```bash
 dotnet user-secrets init
 dotnet user-secrets set "Google:ClientId" "<Google Cloud Console 取得的 Client ID>"
@@ -404,10 +404,10 @@ dotnet user-secrets set "Google:ClientSecret" "<Google Cloud Console 取得的 C
 
 - [ ] **Step 4: 覆寫 Program.cs，加入 Cookie + Google 驗證設定**
 
-Replace `src/EasyGoogleAuth.Web/Program.cs` 全部內容為：
+Replace `src/GHLearning.GoogleAuthSample.Web/Program.cs` 全部內容為：
 
 ```csharp
-using EasyGoogleAuth.Web.Services;
+using GHLearning.GoogleAuthSample.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 
@@ -467,7 +467,7 @@ Expected: `Build succeeded.`（因為 `AppTokenCookieEvents` 尚未建立，此�
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/EasyGoogleAuth.Web.csproj src/EasyGoogleAuth.Web/Program.cs src/EasyGoogleAuth.Web/appsettings.json
+git add src/GHLearning.GoogleAuthSample.Web/GHLearning.GoogleAuthSample.Web.csproj src/GHLearning.GoogleAuthSample.Web/Program.cs src/GHLearning.GoogleAuthSample.Web/appsettings.json
 git commit -m "feat: 設定 Cookie + Google OAuth 驗證（Cookie 1天階滑作為 Refresh Token 邊界）"
 ```
 
@@ -476,7 +476,7 @@ git commit -m "feat: 設定 Cookie + Google OAuth 驗證（Cookie 1天階滑作�
 ## Task 6: AppTokenCookieEvents（自有 Token 核發與自動重刷）
 
 **Files:**
-- Create: `src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs`
+- Create: `src/GHLearning.GoogleAuthSample.Web/Services/AppTokenCookieEvents.cs`
 
 **Interfaces:**
 - Consumes: `AppAccessTokenIssuer.Issue(DateTimeOffset now)`（Task 4）、`TokenExpiryEvaluator.ShouldRefresh(...)`（Task 3）
@@ -486,14 +486,14 @@ git commit -m "feat: 設定 Cookie + Google OAuth 驗證（Cookie 1天階滑作�
 
 - [ ] **Step 1: 實作 AppTokenCookieEvents**
 
-Create `src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs`：
+Create `src/GHLearning.GoogleAuthSample.Web/Services/AppTokenCookieEvents.cs`：
 
 ```csharp
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
-namespace EasyGoogleAuth.Web.Services;
+namespace GHLearning.GoogleAuthSample.Web.Services;
 
 public sealed class AppTokenCookieEvents : CookieAuthenticationEvents
 {
@@ -557,20 +557,20 @@ public sealed class AppTokenCookieEvents : CookieAuthenticationEvents
 
 - [ ] **Step 2: 撰寫測試**
 
-Create `tests/EasyGoogleAuth.Web.Tests/Services/AppTokenCookieEventsTests.cs`：
+Create `tests/GHLearning.GoogleAuthSample.Web.Tests/Services/AppTokenCookieEventsTests.cs`：
 
 ```csharp
 using System;
 using System.Globalization;
 using System.Security.Claims;
-using EasyGoogleAuth.Web.Services;
+using GHLearning.GoogleAuthSample.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
-namespace EasyGoogleAuth.Web.Tests.Services;
+namespace GHLearning.GoogleAuthSample.Web.Tests.Services;
 
 public class AppTokenCookieEventsTests
 {
@@ -696,7 +696,7 @@ Expected: 14 個測試全部 `Passed!`（Task 3 的 7 個 + Task 4 的 3 個 + �
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/Services/AppTokenCookieEvents.cs tests/EasyGoogleAuth.Web.Tests/Services/AppTokenCookieEventsTests.cs
+git add src/GHLearning.GoogleAuthSample.Web/Services/AppTokenCookieEvents.cs tests/GHLearning.GoogleAuthSample.Web.Tests/Services/AppTokenCookieEventsTests.cs
 git commit -m "feat: 新增 AppTokenCookieEvents 於登入時核發、Cookie 驗證時自動重刷自有 Access Token"
 ```
 
@@ -705,8 +705,8 @@ git commit -m "feat: 新增 AppTokenCookieEvents 於登入時核發、Cookie 驗
 ## Task 7: AccountController + Login 畫面
 
 **Files:**
-- Create: `src/EasyGoogleAuth.Web/Controllers/AccountController.cs`
-- Create: `src/EasyGoogleAuth.Web/Views/Account/Login.cshtml`
+- Create: `src/GHLearning.GoogleAuthSample.Web/Controllers/AccountController.cs`
+- Create: `src/GHLearning.GoogleAuthSample.Web/Views/Account/Login.cshtml`
 
 **Interfaces:**
 - Consumes: `GoogleDefaults.AuthenticationScheme`、`CookieAuthenticationDefaults.AuthenticationScheme`（Task 5 已註冊）
@@ -714,7 +714,7 @@ git commit -m "feat: 新增 AppTokenCookieEvents 於登入時核發、Cookie 驗
 
 - [ ] **Step 1: 實作 AccountController**
 
-Create `src/EasyGoogleAuth.Web/Controllers/AccountController.cs`：
+Create `src/GHLearning.GoogleAuthSample.Web/Controllers/AccountController.cs`：
 
 ```csharp
 using Microsoft.AspNetCore.Authentication;
@@ -722,7 +722,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Mvc;
 
-namespace EasyGoogleAuth.Web.Controllers;
+namespace GHLearning.GoogleAuthSample.Web.Controllers;
 
 public class AccountController : Controller
 {
@@ -762,7 +762,7 @@ public class AccountController : Controller
 
 - [ ] **Step 2: 建立 Login 畫面**
 
-Create `src/EasyGoogleAuth.Web/Views/Account/Login.cshtml`：
+Create `src/GHLearning.GoogleAuthSample.Web/Views/Account/Login.cshtml`：
 
 ```cshtml
 @{
@@ -770,7 +770,7 @@ Create `src/EasyGoogleAuth.Web/Views/Account/Login.cshtml`：
 }
 
 <div class="text-center">
-    <h1 class="display-5">EasyGoogleAuth 登入</h1>
+    <h1 class="display-5">GHLearning.GoogleAuthSample 登入</h1>
     <p class="text-muted">使用 Google 帳號登入以繼續</p>
     <form asp-controller="Account" asp-action="GoogleLogin" method="post">
         <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
@@ -786,13 +786,13 @@ Expected: `Build succeeded.`
 
 - [ ] **Step 4: 手動驗證登入導向（需已完成 Task 5 Step 3 的 User Secrets 設定）**
 
-Run: `dotnet run --project src/EasyGoogleAuth.Web`，瀏覽器造訪應用程式的登入頁（實際網址見 `src/EasyGoogleAuth.Web/Properties/launchSettings.json` 的 `applicationUrl`），點擊「使用 Google 登入」。
+Run: `dotnet run --project src/GHLearning.GoogleAuthSample.Web`，瀏覽器造訪應用程式的登入頁（實際網址見 `src/GHLearning.GoogleAuthSample.Web/Properties/launchSettings.json` 的 `applicationUrl`），點擊「使用 Google 登入」。
 Expected: 導向 Google 帳號選擇/同意畫面，且授權網址的 `scope` 參數為 `openid profile email`。若尚未設定真實憑證，此步驟會顯示 Google 的用戶端設定錯誤，屬預期行為。
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/EasyGoogleAuth.Web/Controllers/AccountController.cs src/EasyGoogleAuth.Web/Views/Account/Login.cshtml
+git add src/GHLearning.GoogleAuthSample.Web/Controllers/AccountController.cs src/GHLearning.GoogleAuthSample.Web/Views/Account/Login.cshtml
 git commit -m "feat: 新增 AccountController 與 Login 畫面（Google 登入/登出）"
 ```
 
@@ -801,11 +801,11 @@ git commit -m "feat: 新增 AccountController 與 Login 畫面（Google 登入/�
 ## Task 8: HomeController + 受保護首頁（使用者資訊、Access Token 到期倒數、手動重刷）
 
 **Files:**
-- Modify: `src/EasyGoogleAuth.Web/Controllers/HomeController.cs`
-- Modify: `src/EasyGoogleAuth.Web/Views/Home/Index.cshtml`
-- Modify: `src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml`
-- Delete: `src/EasyGoogleAuth.Web/Views/Home/Privacy.cshtml`
-- Create: `src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs`
+- Modify: `src/GHLearning.GoogleAuthSample.Web/Controllers/HomeController.cs`
+- Modify: `src/GHLearning.GoogleAuthSample.Web/Views/Home/Index.cshtml`
+- Modify: `src/GHLearning.GoogleAuthSample.Web/Views/Shared/_Layout.cshtml`
+- Delete: `src/GHLearning.GoogleAuthSample.Web/Views/Home/Privacy.cshtml`
+- Create: `src/GHLearning.GoogleAuthSample.Web/Models/HomeIndexViewModel.cs`
 
 **Interfaces:**
 - Consumes: `AppAccessTokenIssuer.Issue(DateTimeOffset now)`（Task 4）、`CookieAuthenticationDefaults.AuthenticationScheme`（Task 5）
@@ -813,14 +813,14 @@ git commit -m "feat: 新增 AccountController 與 Login 畫面（Google 登入/�
 
 - [ ] **Step 1: 建立 HomeIndexViewModel**
 
-Create `src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs`：
+Create `src/GHLearning.GoogleAuthSample.Web/Models/HomeIndexViewModel.cs`：
 
 ```csharp
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 
-namespace EasyGoogleAuth.Web.Models;
+namespace GHLearning.GoogleAuthSample.Web.Models;
 
 public class HomeIndexViewModel
 {
@@ -854,18 +854,18 @@ public class HomeIndexViewModel
 
 - [ ] **Step 2: 覆寫 HomeController**
 
-Replace `src/EasyGoogleAuth.Web/Controllers/HomeController.cs` 全部內容為：
+Replace `src/GHLearning.GoogleAuthSample.Web/Controllers/HomeController.cs` 全部內容為：
 
 ```csharp
 using System.Diagnostics;
-using EasyGoogleAuth.Web.Models;
-using EasyGoogleAuth.Web.Services;
+using GHLearning.GoogleAuthSample.Web.Models;
+using GHLearning.GoogleAuthSample.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace EasyGoogleAuth.Web.Controllers;
+namespace GHLearning.GoogleAuthSample.Web.Controllers;
 
 [Authorize]
 public class HomeController : Controller
@@ -915,10 +915,10 @@ public class HomeController : Controller
 
 - [ ] **Step 3: 覆寫 Home/Index 畫面**
 
-Replace `src/EasyGoogleAuth.Web/Views/Home/Index.cshtml` 全部內容為：
+Replace `src/GHLearning.GoogleAuthSample.Web/Views/Home/Index.cshtml` 全部內容為：
 
 ```cshtml
-@model EasyGoogleAuth.Web.Models.HomeIndexViewModel
+@model GHLearning.GoogleAuthSample.Web.Models.HomeIndexViewModel
 @{
     ViewData["Title"] = "首頁";
 }
@@ -975,7 +975,7 @@ Replace `src/EasyGoogleAuth.Web/Views/Home/Index.cshtml` 全部內容為：
 
 - [ ] **Step 4: 簡化 _Layout.cshtml**
 
-Replace `src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml` 全部內容為：
+Replace `src/GHLearning.GoogleAuthSample.Web/Views/Shared/_Layout.cshtml` 全部內容為：
 
 ```cshtml
 <!DOCTYPE html>
@@ -983,7 +983,7 @@ Replace `src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml` 全部內容為：
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - EasyGoogleAuth</title>
+    <title>@ViewData["Title"] - GHLearning.GoogleAuthSample</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 </head>
 <body>
@@ -997,23 +997,23 @@ Replace `src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml` 全部內容為：
 
 - [ ] **Step 5: 刪除不再使用的 Privacy 畫面**
 
-刪除檔案 `src/EasyGoogleAuth.Web/Views/Home/Privacy.cshtml`（範本產生的頁面，本專案不使用；`HomeController` 已在 Step 2 被整個取代，不再包含 `Privacy` action）。
+刪除檔案 `src/GHLearning.GoogleAuthSample.Web/Views/Home/Privacy.cshtml`（範本產生的頁面，本專案不使用；`HomeController` 已在 Step 2 被整個取代，不再包含 `Privacy` action）。
 
 - [ ] **Step 6: 撰寫 HomeIndexViewModel 測試**
 
 `HomeIndexViewModel.FromAuthenticateResult` 是靜態方法，可以手動建構 `AuthenticationTicket`/`AuthenticateResult` 直接測試，不需要完整 HttpContext 或 DI 容器。
 
-Create `tests/EasyGoogleAuth.Web.Tests/Models/HomeIndexViewModelTests.cs`：
+Create `tests/GHLearning.GoogleAuthSample.Web.Tests/Models/HomeIndexViewModelTests.cs`：
 
 ```csharp
 using System;
 using System.Globalization;
 using System.Security.Claims;
-using EasyGoogleAuth.Web.Models;
+using GHLearning.GoogleAuthSample.Web.Models;
 using Microsoft.AspNetCore.Authentication;
 using Xunit;
 
-namespace EasyGoogleAuth.Web.Tests.Models;
+namespace GHLearning.GoogleAuthSample.Web.Tests.Models;
 
 public class HomeIndexViewModelTests
 {
@@ -1124,7 +1124,7 @@ Expected: 19 個測試全部 `Passed!`（Task 3 的 7 個 + Task 4 的 3 個 + T
 
 - [ ] **Step 8: 端對端手動驗證完整登入 + 重刷流程（需已設定真實 Google OAuth 憑證）**
 
-Run: `dotnet run --project src/EasyGoogleAuth.Web`
+Run: `dotnet run --project src/GHLearning.GoogleAuthSample.Web`
 1. 瀏覽器造訪應用程式首頁網址
    Expected: 未登入 → 自動導向 `/Account/Login`
 2. 點擊「使用 Google 登入」，完成 Google 帳號授權
@@ -1139,7 +1139,7 @@ Run: `dotnet run --project src/EasyGoogleAuth.Web`
 - [ ] **Step 9: Commit**
 
 ```bash
-git add -A src/EasyGoogleAuth.Web/Controllers/HomeController.cs src/EasyGoogleAuth.Web/Views/Home src/EasyGoogleAuth.Web/Views/Shared/_Layout.cshtml src/EasyGoogleAuth.Web/Models/HomeIndexViewModel.cs tests/EasyGoogleAuth.Web.Tests/Models/HomeIndexViewModelTests.cs
+git add -A src/GHLearning.GoogleAuthSample.Web/Controllers/HomeController.cs src/GHLearning.GoogleAuthSample.Web/Views/Home src/GHLearning.GoogleAuthSample.Web/Views/Shared/_Layout.cshtml src/GHLearning.GoogleAuthSample.Web/Models/HomeIndexViewModel.cs tests/GHLearning.GoogleAuthSample.Web.Tests/Models/HomeIndexViewModelTests.cs
 git commit -m "feat: 新增受保護首頁，顯示使用者資訊、Access Token 到期倒數與手動重刷按鈕"
 ```
 
@@ -1178,14 +1178,14 @@ Cookie 過期或不存在時需重新走一次完整的 Google 登入流程）�
 2. 進入「API 和服務」→「憑證」→「建立憑證」→「OAuth 用戶端 ID」
 3. 應用程式類型選擇「網頁應用程式」
 4. 在「已授權的重新導向 URI」加入：`{你實際執行的網址}/signin-google`
-   （實際網址請看 `src/EasyGoogleAuth.Web/Properties/launchSettings.json` 的 `applicationUrl`。
+   （實際網址請看 `src/GHLearning.GoogleAuthSample.Web/Properties/launchSettings.json` 的 `applicationUrl`。
    此檔案不進版控，每台機器 / 每次重新 scaffold 產生的埠號可能不同，
    **必須和瀏覽器實際造訪的網址逐字元一致**，否則會出現 `redirect_uri_mismatch` 錯誤）
 5. 建立完成後取得 `Client ID` 與 `Client Secret`
 
 ## 設定機密資訊（User Secrets）
 
-於 `src/EasyGoogleAuth.Web` 目錄下執行：
+於 `src/GHLearning.GoogleAuthSample.Web` 目錄下執行：
 
 ```bash
 dotnet user-secrets init
@@ -1199,7 +1199,7 @@ dotnet user-secrets set "Google:ClientSecret" "<你的 Client Secret>"
 ## 執行專案
 
 ```bash
-dotnet run --project src/EasyGoogleAuth.Web
+dotnet run --project src/GHLearning.GoogleAuthSample.Web
 ```
 
 瀏覽器造訪主控台顯示的網址，會自動導向登入頁。

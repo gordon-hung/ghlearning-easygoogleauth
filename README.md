@@ -1,10 +1,10 @@
-# ghlearning-easygoogleauth
+# ghlearning-google-auth-sample
 
-[![.NET](https://github.com/gordon-hung/ghlearning-easygoogleauth/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-easygoogleauth/actions/workflows/dotnet.yml)
+[![.NET](https://github.com/gordon-hung/ghlearning-google-auth-sample/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-google-auth-sample/actions/workflows/dotnet.yml)
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-easygoogleauth)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-google-auth-sample)
 
-[![codecov](https://codecov.io/gh/gordon-hung/ghlearning-easygoogleauth/graph/badge.svg?token=DdVkrafzsW)](https://codecov.io/gh/gordon-hung/ghlearning-easygoogleauth)
+[![codecov](https://codecov.io/gh/gordon-hung/ghlearning-google-auth-sample/graph/badge.svg?token=DdVkrafzsW)](https://codecov.io/gh/gordon-hung/ghlearning-google-auth-sample)
 
 
 
@@ -23,14 +23,14 @@ Cookie 過期或不存在時需重新走一次完整的 Google 登入流程）�
 2. 進入「API 和服務」→「憑證」→「建立憑證」→「OAuth 用戶端 ID」
 3. 應用程式類型選擇「網頁應用程式」
 4. 在「已授權的重新導向 URI」加入：`{你實際執行的網址}/signin-google`
-   （實際網址請看 `src/EasyGoogleAuth.Web/Properties/launchSettings.json` 的 `applicationUrl`，
+   （實際網址請看 `src/GHLearning.GoogleAuthSample.Web/Properties/launchSettings.json` 的 `applicationUrl`，
    例如 `https://localhost:7252/signin-google`。此檔案不進版控，每台機器 / 每次重新 scaffold 產生的埠號可能不同，
    **必須和瀏覽器實際造訪的網址逐字元一致**，否則會出現 `redirect_uri_mismatch` 錯誤）
 5. 建立完成後取得 `Client ID` 與 `Client Secret`
 
 ## 設定機密資訊（User Secrets）
 
-於 `src/EasyGoogleAuth.Web` 目錄下執行：
+於 `src/GHLearning.GoogleAuthSample.Web` 目錄下執行：
 
 ```bash
 dotnet user-secrets init
@@ -44,7 +44,7 @@ dotnet user-secrets set "Google:ClientSecret" "<你的 Client Secret>"
 ## 執行專案
 
 ```bash
-dotnet run --project src/EasyGoogleAuth.Web
+dotnet run --project src/GHLearning.GoogleAuthSample.Web
 ```
 
 瀏覽器造訪主控台顯示的網址，會自動導向登入頁。
