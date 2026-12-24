@@ -45,8 +45,8 @@ Two distinct roles, both implemented without any database or distributed cache �
 
 | Role | Implementation | Lifetime |
 |---|---|---|
-| Access Token | Self-issued by `AppAccessTokenIssuer`, stored under cookie keys `app_access_token` / `app_access_token_expires_at` | `AppAccessTokenIssuer.AccessTokenLifetime` (currently tuned down for manual testing — check the constant, don't assume 15 minutes) |
-| Refresh Token | The cookie itself — no separate token exists | `CookieAuthenticationOptions.ExpireTimeSpan` + `SlidingExpiration = true` in `Program.cs` (currently tuned down for manual testing) |
+| Access Token | Self-issued by `AppAccessTokenIssuer`, stored under cookie keys `app_access_token` / `app_access_token_expires_at` | 15 minutes (`AppAccessTokenIssuer.AccessTokenLifetime`) |
+| Refresh Token | The cookie itself — no separate token exists | 1 day, sliding (`CookieAuthenticationOptions.ExpireTimeSpan` + `SlidingExpiration = true` in `Program.cs`) |
 
 Access Token expiry only triggers a silent local reissue (no network call, cannot fail). Refresh Token expiry (the cookie itself expiring or being absent) is the only thing that forces a full Google re-login — `[Authorize]` naturally redirects to `/Account/Login` when the cookie is gone.
 

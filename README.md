@@ -8,15 +8,14 @@ An ASP.NET Core (.NET 11) MVC project that demonstrates third-party sign-in with
 Google is used only once, to obtain the user's identity (email / name / picture).
 After sign-in the application issues and manages its own tokens:
 
-| Token | What it is | Lifetime in the code | Original design |
-|-------|------------|----------------------|-----------------|
-| Access Token | Issued by the application; silently reissued on the next request after it expires | 1 minute | 15 minutes |
-| Refresh Token | The authentication cookie itself; sliding expiration while the user is active | 5 minutes | 1 day |
+| Token | What it is | Lifetime |
+|-------|------------|----------|
+| Access Token | Issued by the application; silently reissued on the next request after it expires | 15 minutes |
+| Refresh Token | The authentication cookie itself; sliding expiration while the user is active | 1 day |
 
 When the cookie has expired or is missing, the user has to go through the full Google sign-in again.
 
-> The lifetimes are currently shortened so that refresh and expiry are easy to observe by hand.
-> To change them, edit `AccessTokenLifetime` in `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs`
+> To observe refresh and expiry quickly by hand, temporarily shorten `AccessTokenLifetime` in `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs`
 > and `ExpireTimeSpan` in `src/GHLearning.GoogleAuthSample.Web/Program.cs`.
 
 Design document (Chinese): [`docs/superpowers/specs/2026-07-11-google-auth-design.md`](docs/superpowers/specs/2026-07-11-google-auth-design.md)

@@ -8,15 +8,14 @@ ASP.NET Core (.NET 11) MVC 專案，示範 Google OAuth 第三方登入。
 Google 僅用於一次性取得使用者身份（email/name/picture），
 登入之後由應用程式自己核發並管理 Token：
 
-| Token | 說明 | 目前程式的效期 | 原始設計 |
-|-------|------|----------------|----------|
-| Access Token | 應用程式自行核發；過期後於下一次請求自動靜默重刷 | 1 分鐘 | 15 分鐘 |
-| Refresh Token | 即驗證 Cookie 本身；使用者有活動時滑動延長 | 5 分鐘 | 1 天 |
+| Token | 說明 | 效期 |
+|-------|------|------|
+| Access Token | 應用程式自行核發；過期後於下一次請求自動靜默重刷 | 15 分鐘 |
+| Refresh Token | 即驗證 Cookie 本身；使用者有活動時滑動延長 | 1 天 |
 
 Cookie 過期或不存在時，需重新走一次完整的 Google 登入流程。
 
-> 目前刻意縮短效期，方便手動觀察重刷與過期行為。
-> 若要調整，請修改 `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs` 的 `AccessTokenLifetime`
+> 若要快速手動觀察重刷與過期行為，可暫時縮短 `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs` 的 `AccessTokenLifetime`
 > 與 `src/GHLearning.GoogleAuthSample.Web/Program.cs` 的 `ExpireTimeSpan`。
 
 設計文件：[`docs/superpowers/specs/2026-07-11-google-auth-design.md`](docs/superpowers/specs/2026-07-11-google-auth-design.md)
