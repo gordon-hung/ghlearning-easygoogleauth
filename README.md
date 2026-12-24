@@ -8,7 +8,7 @@
 
 
 
-ASP.NET Core (.NET 10) MVC 專案，示範 Google OAuth 第三方登入。
+ASP.NET Core (.NET 11) MVC 專案，示範 Google OAuth 第三方登入。
 Google 僅用於一次性取得使用者身份（email/name/picture），
 登入之後由應用程式自己核發並管理 Access Token（15 分鐘，過期自動靜默重刷）
 與 Refresh Token（Cookie 本身，1 天，使用者有活動即階滑延長；
