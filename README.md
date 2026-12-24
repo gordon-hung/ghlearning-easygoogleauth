@@ -1,55 +1,60 @@
 # ghlearning-google-auth-sample
 
-[![.NET](https://github.com/gordon-hung/ghlearning-google-auth-sample/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-google-auth-sample/actions/workflows/dotnet.yml)
+[![.NET](https://github.com/gordon-hung/ghlearning-google-auth-sample/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-google-auth-sample/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-google-auth-sample) [![codecov](https://codecov.io/gh/gordon-hung/ghlearning-google-auth-sample/graph/badge.svg?token=DdVkrafzsW)](https://codecov.io/gh/gordon-hung/ghlearning-google-auth-sample)
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-google-auth-sample)
+**English** | [繁體中文](README.zh-TW.md)
 
-[![codecov](https://codecov.io/gh/gordon-hung/ghlearning-google-auth-sample/graph/badge.svg?token=DdVkrafzsW)](https://codecov.io/gh/gordon-hung/ghlearning-google-auth-sample)
+An ASP.NET Core (.NET 11) MVC project that demonstrates third-party sign-in with Google OAuth.
+Google is used only once, to obtain the user's identity (email / name / picture).
+After sign-in the application issues and manages its own tokens:
 
+| Token | What it is | Lifetime in the code | Original design |
+|-------|------------|----------------------|-----------------|
+| Access Token | Issued by the application; silently reissued on the next request after it expires | 1 minute | 15 minutes |
+| Refresh Token | The authentication cookie itself; sliding expiration while the user is active | 5 minutes | 1 day |
 
+When the cookie has expired or is missing, the user has to go through the full Google sign-in again.
 
-ASP.NET Core (.NET 11) MVC 專案，示範 Google OAuth 第三方登入。
-Google 僅用於一次性取得使用者身份（email/name/picture），
-登入之後由應用程式自己核發並管理 Access Token（15 分鐘，過期自動靜默重刷）
-與 Refresh Token（Cookie 本身，1 天，使用者有活動即階滑延長；
-Cookie 過期或不存在時需重新走一次完整的 Google 登入流程）。
+> The lifetimes are currently shortened so that refresh and expiry are easy to observe by hand.
+> To change them, edit `AccessTokenLifetime` in `src/GHLearning.GoogleAuthSample.Web/Services/AppAccessTokenIssuer.cs`
+> and `ExpireTimeSpan` in `src/GHLearning.GoogleAuthSample.Web/Program.cs`.
 
-設計文件：`docs/superpowers/specs/2026-07-11-google-auth-design.md`
-實作計畫：`docs/superpowers/plans/2026-07-11-google-auth-login.md`
+Design document (Chinese): [`docs/superpowers/specs/2026-07-11-google-auth-design.md`](docs/superpowers/specs/2026-07-11-google-auth-design.md)
+Implementation plan (Chinese): [`docs/superpowers/plans/2026-07-11-google-auth-login.md`](docs/superpowers/plans/2026-07-11-google-auth-login.md)
 
-## 建立 Google OAuth 用戶端
+## Create a Google OAuth client
 
-1. 前往 [Google Cloud Console](https://console.cloud.google.com/) 建立專案（若尚未建立）
-2. 進入「API 和服務」→「憑證」→「建立憑證」→「OAuth 用戶端 ID」
-3. 應用程式類型選擇「網頁應用程式」
-4. 在「已授權的重新導向 URI」加入：`{你實際執行的網址}/signin-google`
-   （實際網址請看 `src/GHLearning.GoogleAuthSample.Web/Properties/launchSettings.json` 的 `applicationUrl`，
-   例如 `https://localhost:7252/signin-google`。此檔案不進版控，每台機器 / 每次重新 scaffold 產生的埠號可能不同，
-   **必須和瀏覽器實際造訪的網址逐字元一致**，否則會出現 `redirect_uri_mismatch` 錯誤）
-5. 建立完成後取得 `Client ID` 與 `Client Secret`
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project if you do not have one
+2. Go to "APIs & Services" → "Credentials" → "Create credentials" → "OAuth client ID"
+3. Choose "Web application" as the application type
+4. Under "Authorized redirect URIs", add `{the URL you actually run on}/signin-google`
+   (see `applicationUrl` in `src/GHLearning.GoogleAuthSample.Web/Properties/launchSettings.json`,
+   for example `https://localhost:7252/signin-google`. That file is not in version control, so the port can differ per machine or after scaffolding again.
+   It **must match the URL in the browser character for character**, otherwise Google returns `redirect_uri_mismatch`)
+5. Copy the `Client ID` and `Client Secret`
 
-## 設定機密資訊（User Secrets）
+## Configure secrets (User Secrets)
 
-於 `src/GHLearning.GoogleAuthSample.Web` 目錄下執行：
+Run in `src/GHLearning.GoogleAuthSample.Web`:
 
 ```bash
 dotnet user-secrets init
-dotnet user-secrets set "Google:ClientId" "<你的 Client ID>"
-dotnet user-secrets set "Google:ClientSecret" "<你的 Client Secret>"
+dotnet user-secrets set "Google:ClientId" "<your Client ID>"
+dotnet user-secrets set "Google:ClientSecret" "<your Client Secret>"
 ```
 
-若尚未設定，`appsettings.json` 內建的佔位字串會讓專案仍可正常啟動與瀏覽，
-只有實際觸發 Google 登入時才會因為用戶端不存在而失敗。
+Without them, the placeholder strings in `appsettings.json` still let the project start and serve pages;
+only an actual Google sign-in fails, because the client does not exist.
 
-## 執行專案
+## Run
 
 ```bash
 dotnet run --project src/GHLearning.GoogleAuthSample.Web
 ```
 
-瀏覽器造訪主控台顯示的網址，會自動導向登入頁。
+Open the URL shown in the console; you are redirected to the sign-in page.
 
-## 執行測試
+## Test
 
 ```bash
 dotnet test

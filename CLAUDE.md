@@ -4,11 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-ASP.NET Core (.NET 10) MVC learning project demonstrating Google OAuth third-party login. Google is used only for one-time identity retrieval (email/name/picture) — the application itself issues and manages its own Access Token and Refresh Token after login, rather than storing or refreshing Google's own tokens.
+ASP.NET Core (.NET 11) MVC learning project demonstrating Google OAuth third-party login. Google is used only for one-time identity retrieval (email/name/picture) — the application itself issues and manages its own Access Token and Refresh Token after login, rather than storing or refreshing Google's own tokens.
 
 Full design rationale and history live in:
 - `docs/superpowers/specs/2026-07-11-google-auth-design.md` — architecture, token lifecycle model, known pitfalls
 - `docs/superpowers/plans/2026-07-11-google-auth-login.md` — task-by-task build recipe with exact code
+
+Keep `README.md` (English) and `README.zh-TW.md` (Traditional Chinese) in sync.
 
 Read the design doc before making architectural changes to auth/token behavior — it documents *why* things are structured this way, not just what the code does.
 
@@ -33,7 +35,7 @@ dotnet test --filter "FullyQualifiedName~AppTokenCookieEventsTests.ValidatePrinc
 dotnet run --project src/GHLearning.GoogleAuthSample.Web
 ```
 
-Before first run, set real Google OAuth credentials via User Secrets (see README.md "建立 Google OAuth 用戶端" section) — `src/GHLearning.GoogleAuthSample.Web/appsettings.json` only holds non-empty placeholder strings, never real secrets.
+Before first run, set real Google OAuth credentials via User Secrets (see README.md "Create a Google OAuth client" section) — `src/GHLearning.GoogleAuthSample.Web/appsettings.json` only holds non-empty placeholder strings, never real secrets.
 
 ## Architecture
 
